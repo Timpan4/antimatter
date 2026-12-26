@@ -8,7 +8,7 @@ This repository is for **downloads, changelogs and issue reports**. The source c
 
 ## Performance
 
-Same world, same 60 second flight through new terrain, same settings (render distance 12, Fast graphics, 1600x900), measured on a laptop with an Intel Core Ultra 5 135U and its integrated graphics. Each number is the mean of two runs.
+(same world, same 60 second flight through new terrain, same settings, measured on a laptop with an Intel Core Ultra 5 135U w/ integrated graphics)
 
 | Setup | Average FPS | 1% low FPS |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Same world, same 60 second flight through new terrain, same settings (render dis
 | Antimatter vs Sodium | +98% | +73% |
 | Antimatter + Shaders vs Sodium + Iris (Sildur's Vibrant Medium) | +91% | +99% |
 
-Results vary between devices. Antimatter picks its Auto settings per device, and the Benchmark can tune them further.
+Results vary between devices. Antimatter picks its Auto settings per device, and submitting a Benchmark helps finetune them further.
 
 ## Download
 
@@ -50,9 +50,6 @@ Open **Options > Skin Customization > Antimatter Capes** in Minecraft. Capes are
 
 The [Benchmark guide](docs/ANTIMATTER-BENCHMARK.md) explains how to run it and what a report contains.
 
-## Report an issue
-
-Open an [issue](https://github.com/vancevoj/antimatter/issues/new/choose) and fill in the form. Include your `latest.log` or crash report. Questions: **@vancevoj** on Discord.
 
 ## Legal
 
