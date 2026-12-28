@@ -1,3 +1,4 @@
+[![Join the Antimatter Discord!](https://img.shields.io/badge/Join_the_Neo_Tinkers%27_Discord!-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/PTPBSCHBfZ)
 <img src="branding/antimatter-logo-256.png" alt="Antimatter logo" width="128" height="128">
 
 # Antimatter
