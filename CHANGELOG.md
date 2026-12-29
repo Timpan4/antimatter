@@ -106,8 +106,7 @@ without Antimatter now reaches the world with it, with and without shaders.
 ## Antimatter Benchmark 0.3.1 | Optional testing edition
 
 - Run an opt-in flight in a temporary world or record a gameplay session.
-  Save a local JSON report. See the
-  [tester guide](docs/ANTIMATTER-BENCHMARK.md).
+  Save a local JSON report.
 - Measure core and Sildur's Medium rendering in one flight. The build includes
   Antimatter Shaders. Reports list loaded mod IDs and keep shader
   measurements separate.

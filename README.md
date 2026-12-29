@@ -18,6 +18,10 @@ Get the files from https://antimatter.rip/downloads
 
 Antimatter does the same jobs as Sodium, Lithium, FerriteCore, ModernFix and a few others, so those are blocked. Most other mods should work. If something breaks, please create an issue report.
 
+## Writing shader packs
+
+Antimatter Shaders runs packs made for OptiFine and Iris. [Writing shader packs for Antimatter](docs/SHADERS.md) explains how to make one, with two example packs.
+
 ## Legal
 
 Antimatter is free to download and use for personal play. Do not re-upload or redistribute it. All rights reserved. See the [terms](https://antimatter.rip/terms) and [privacy policy](https://antimatter.rip/privacy).
