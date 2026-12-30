@@ -1,5 +1,274 @@
 # Antimatter changelog
 
+## 0.6.0 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Video Settings open on a new page, Basic. It has the presets and the settings everybody knows, each explained in one plain sentence. Effects and GUI share one page now, and Advanced is the small button at the right end. The search says on which page a setting is.
+- "Defaults for This Device" is gone, because the preset High FPS does the same with one click.
+- New: three presets, High FPS, Best Graphics and Custom. High FPS is what you had so far. Best Graphics matches the refresh rate of your monitor and keeps your settings as high as possible while you play. Distant Land is your own choice: no preset switches it on or off or changes its settings. If it is on, Best Graphics counts what it costs. With Antimatter Cinema and Antimatter Vivid it chooses the quality of the pack as well. As soon as you change a setting of a preset yourself, Custom lights up and everything stays as you have it. A click on Custom brings back your own settings from before a preset.
+- New loading screen in place of the red one with Mojang's logo: small signs fall like rain and write the Antimatter star square by square, over a thin bar that shows how far loading is. You see it with F3+T, when you change resource packs, and at a start that cannot show the title screen right away. Loading Screen on the page Effects & GUI brings Minecraft's back. If another mod changes the loading screen, that one stays.
+- 26.4.1: a shader pack appears up to five seconds sooner when you join a world with shaders on, or switch them on before you have turned around.
+- Chunks that arrive together are put in place over the next few frames instead of all in one, on 26.4.1 and 1.21.1.
+- 26.4.1: the hitch when you open the creative inventory for the first time is about three times shorter, now also beside Fabric API.
+- 26.4.1 on NeoForge: the game could stand still for good when several kinds of animals you had not seen before came into the picture at the same moment. All versions since 0.5.0 had this fault, it is repaired.
+- 26.4.1: a little less work for the graphics card in every frame.
+- Distant Land: no more holes in the ground after you lower the render distance.
+- Distant Land: trees in the snow are white on top and dark at the sides, like the real ones. Before, snow and leaves were one pale green colour.
+- Distant Land: steep cliffs far away show stone and earth like the real ones, ice spikes are blue, and snowy slopes have the shadow of their steps.
+- 1.21.1: with VSync on, every frame begins at an even pace, right after the picture before it is on the screen. Before, as in Minecraft itself, two frames often began close together and the next one came late.
+- 1.21.1 on NeoForge: when Antimatter asks you to remove mods it already replaces, it names all of them at once, also the add-ons that cannot run without Sodium. Before, some came up one after the other at the next starts.
+- 1.21.1: water and lava at rest no longer make the game work out where they could flow. That made a lot of garbage in new land with water, and Java has to stop the game to clear it: on a test flight over such land it did so 40 percent less often.
+- 1.21.1: leaving the game from a world no longer writes a line into the log that says the server is days behind.
+- 1.21.1 on Fabric and without a mod loader: fixed a rare crash while new land with structures was made.
+- 1.21.1 on Fabric and without a mod loader: structure files from older versions that the game has to upgrade are kept on disk, so it does not upgrade them again at every start. Until now this only worked on NeoForge.
+
+## Antimatter Shaders 0.4.9 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.11 or newer. Tested with Antimatter 0.6.0.
+
+- Antimatter Cinema and Antimatter Vivid: placed lamps give what they light their own colour. Soul torches shine blue, copper torches and copper lanterns green, redstone torches red, lava orange. Walls keep a colour out. Before, only the lamp in your hand did this.
+- Antimatter Cinema and Antimatter Vivid: animals, monsters, villagers, minecarts, dropped items and chests cast real shadows on the usual quality level. Before, only the player did. When a lot is around, what looks largest from where you stand casts first.
+- Antimatter Cinema and Antimatter Vivid: copper bulbs shine warm in every stage of rust, and cakes with a candle, glow lichen, ender chests, end portals and a few more have a colour of their own.
+- Fast Rendering: snowy slopes and forests in Distant Land no longer flicker with shader packs. Snowy leaves nearby flicker less while you stand still.
+- With Antimatter 0.6.0, the preset Best Graphics chooses the quality of Antimatter Cinema and Antimatter Vivid, so that the game keeps the refresh rate of your monitor.
+- 1.21.1: a shader pack stays ready when you switch it off or change to another one, so switching back to it no longer stutters.
+- 1.21.1: Antimatter Cinema and Antimatter Vivid are made ready while a world loads, so switching them on for the first time stutters less.
+- 1.21.1: when you change the options of a pack, the old picture stays until the new one is ready. Before, the game went on without the pack for a while.
+- 26.4.1: fixed a rare crash when a shader pack was switched on at the moment land with water was being built. Switching a pack on also no longer ends now and then with shaders turned off by an error.
+- 26.4.1: the pack you have chosen is made ready while you are in the menus, also when shaders are off.
+- 26.4.1: switching a pack on for the first time stutters less.
+
+## 0.5.20 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- 1.21.1, with Antimatter Shaders 0.4.7 or newer: switching a shader pack on no longer freezes the game. The first time it stood still for more than ten seconds; now the old picture goes on until the pack is ready. A pack that was never used before can stutter for a few seconds.
+- Distant Land stays when a shader pack is switched on or off. Before, every switch threw all of it away: it was read or computed again, and the search for the distance and detail this computer can have began anew. On graphics cards with room for it, switching back shows the land at once.
+- F11 works from the first picture on while the game starts, also while mods load, and so does the fullscreen switch in the early Video Settings. Your own key for it counts. The game keeps what you chose, and the window comes back in its old size and place.
+- 1.21.1 on NeoForge: a click on Quit Game right after the start is no longer lost.
+
+## Antimatter Shaders 0.4.8 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.11 or newer. Native packs are tested with Antimatter 0.5.20.
+
+- New: two shader packs come with Antimatter Shaders, Antimatter Cinema and Antimatter Vivid. They are in the list as soon as the mod is installed, there is nothing to download.
+- New: native Antimatter packs. A pack that brings `shaders/antimatter.json` is read in Antimatter's own format, made for speed, on both Minecraft versions from the same files. Put it into the shaderpacks folder and choose it like any other pack. Packs for OptiFine and Iris work as before, and one can switch between the two kinds in the game.
+
+## 0.5.19 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Distant Land is off until you turn it on, on every computer. Before, the first start turned it on by itself on most computers with a graphics card. Turned on, its distance, detail and speed start on Auto. If you have it on already it stays on; Defaults for This Device turns it off.
+
+## 0.5.18 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Distant Land: hills keep their green. Before, a grassy hill turned brown where the real chunks end, because its sides were drawn as bare earth. Steep sides show more earth now, gentle ones less, as in the real land.
+- Distant Land: snow shows what it lies on, earth in the plains and stone on mountains. Before, snowy mountains had brown sides.
+- 1.21.1 on Fabric with Fabric API: Distant Land in the End shows islands nobody has been to again.
+
+## 0.5.17 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- 1.21.1 on Fabric with Fabric API: with a shader pack, grass and leaves around you were drawn nearly black. That is repaired. The same mistake could switch Antimatter's chunk builder off with a pack, which cost speed; it stays on now.
+- 1.21.1: after a teleport no piece of the ground is missing any more until you move. Minecraft itself has this fault.
+
+## 0.5.16 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- 26.4.1 on Fabric: 0.5.15 crashed the game when a creative player opened the inventory next to Fabric API or other mods ("Creative mode tab has no page"). That is repaired. The tabs are only prepared ahead now where neither Fabric API nor another mod works on them.
+- 26.4.1 on NeoForge: quitting while a shader pack is built, or in its first frames, no longer counts as a crash at the next start.
+
+## 0.5.15 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- 26.4.1: the first inventory, the creative tabs and the first menus in a world open without a hitch. What they need is prepared beside the game once the land around you stands; a mistake had switched that off since 0.5.0. On a laptop with Intel graphics the longest frame at the first inventory is more than three times shorter, and the 1% low there is 90 percent higher.
+- Screenshots and the picture of a new world in the world list are read from the graphics card beside the frames. On Intel graphics that was one long frame a moment after joining a new world.
+- Leaving a world gives its memory back at once. Before, the last world stayed in memory in the menu.
+- Distant Land: woods have their trees from the first moment, also where you have never been. Before, a biome you had not seen yet was drawn bare and stayed bare in that world. Worlds you already have are painted again in the background; what you have seen yourself stays as it is. Biomes of mods get their trees as soon as you have seen the biome once.
+- Distant Land: woods in the snow have their trees. Before, the snow on a tree was taken for the ground, and those woods had hardly any.
+- Distant Land: no more small holes to the sky under trees where the real chunks end.
+- Distant Land: on slow computers the coarse land makes room for finished chunks after about two seconds at the latest, before it could take over ten.
+
+## 0.5.14 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- 26.4.1, defaults for more frames: Texture Filtering and Improved Fog are off at the first start and after Defaults for This Device. On an RTX 4060 at 2560x1440 that gives 21 and 6 percent more frames, each measured by itself; they look the same in play. What you have set yourself stays.
+- Benchmark: the report also says how often the graphics card was the limit, how long the game's own thread worked, what the long frames waited for, and which defaults you have changed. As before it is only sent when you click Send Result.
+- Distant Land in superflat worlds: there is land beyond the render distance now, at the height of the world's layers and with its water. Before, these worlds had none.
+- 1.21.1, Distant Land: no more band of sky between the last chunks and the far land. It came and went while you stood still, mostly where no water was in view.
+- Your settings are safe when the disk is full, when the game is ended while it saves them, and when two games run in one folder. Before, each of these could empty the settings file.
+
+## 0.5.13 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Fast Rendering, with Antimatter Shaders 0.4.4 or newer: three smaller sizes, 40, 33 and 25 percent.
+- Defaults for more frames: the first start and Defaults for This Device never choose more than render distance 12 and simulation distance 10, and shorter distances than before on every class of computer. Distant Land keeps its own reach. What you have set yourself stays.
+- 1.21.1: Fancy clouds leave out two thirds of their faces, the ones that other cloud faces always hide.
+
+## 0.5.12 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Distant Land with shader packs that have clear water: no more light strip and brown band where the real sea floor ends. The far sea floor has the depth and the color of the real one.
+- Distant Land: no more small holes of a few blocks beside single trees at the edge of a piece of land.
+- Cape Physics: capes hang and move like cloth now. They follow every turn from the shoulders down, open in a jump and settle softly, and they stay clear of the body, the arms, the legs and armor.
+
+## 0.5.11 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Menus: a button keeps its dark ground and its white words under the mouse. The corners outside are there at once, and inside a soft light opens from the middle and dissolves into small squares towards the edges.
+- 26.4.1 with NeoForge on Linux: the menus answer to a click at once while the game loads. Before, a click could wait for two seconds.
+- The picture that Copy Screenshot makes after a benchmark shows the new logo in its full brightness.
+
+## Antimatter Shaders 0.4.7 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.11 or newer.
+
+- 1.21.1: switching a shader pack on no longer freezes the game. The first switch could stand still for more than ten seconds. Now the game goes on with the picture it had until the pack is ready, and then changes over.
+- 1.21.1: the pack you have chosen is made ready while you are in the menus, also when shaders are off. When you switch it on in the world for the first time, most of the work is done already. This needs Antimatter 0.5.20 or newer.
+- 1.21.1: slimes, held blocks, enchanted items, rain and other things a pack has programs of their own for no longer stop the game in the picture that first shows them. This needs Antimatter 0.5.20 or newer.
+- 26.4.1: the game no longer stands still for some seconds in the first picture of a large pack that is switched on for the first time.
+- Fast Rendering: the packs of the Chocapic family, Super Duper Vanilla, Noble, Sildur's, Glimmer and others that calculate positions in their own way now take the movement of the smaller picture into account.
+- Fast Rendering on Auto leaves MCVHSV2 at its full size, because its smear of colours was twice as wide.
+- Known: on NVIDIA graphics cards the picture can still stutter for a few seconds when a pack is chosen in the middle of play and used for the first time.
+- Known: 春 is up to 9 percent brighter by day with Fast Rendering on Auto.
+- Known: on 1.21.1 Shrimple can show light stripes across the ground when it is chosen directly after Alpha Piscium. Choosing another pack and then Shrimple again, or starting the game again, helps.
+
+## Antimatter Shaders 0.4.6 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.11 or newer.
+
+- 1.21.1: geometry programs of a pack (.gsh) are used in every pack. 春 draws its land, and SoftVoxelsLite has its coloured lights.
+- Fast Rendering: VanilleTix and Aurora Fantasy have their right colours, at every size. VanilleTix draws the smaller picture on Auto again.
+- Fast Rendering: the brightness of Arc is closer to that of its full size.
+- Fast Rendering: the reflection of a far shore no longer jumps from frame to frame in Photon.
+- Fast Rendering: RenderPearl no longer has a false shadow on far grass.
+- Fast Rendering on Auto leaves Ink Wash, VECTOR, Epoch, Back To Basics, exposa 5 and Alpha Piscium at their full size. Lines, film blur and blocks drawn in pixels were twice as coarse, the reflections of exposa 5 jumped, and Alpha Piscium was blurred and too dark in the shade.
+- 1.21.1: Distant Land keeps its colours when a shader pack is switched off and on again. It could turn white until you changed the dimension.
+- A full disk, a killed game or a second game in the same folder no longer leaves the settings empty.
+- Known: 春 is up to 9 percent brighter by day with Fast Rendering on Auto.
+- Known: on 1.21.1 Shrimple can show light stripes across the ground when it is chosen directly after Alpha Piscium. Choosing another pack and then Shrimple again, or starting the game again, helps.
+
+## Antimatter Shaders 0.4.5 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.11 or newer.
+
+- Fast Rendering: Super Duper Vanilla had a pink tint with it. Its colours are the same as at full size again.
+- A pack may write the format of a buffer in a comment of one line. Until now such a format was not read.
+- Translated programs no longer cause warnings about values without a start in the log of Mesa drivers.
+- VanilleTix keeps its full size on Auto, its colours are wrong in a smaller picture.
+- Known: VanilleTix still has wrong colours with a size chosen by hand.
+
+## Antimatter Shaders 0.4.4 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.11 or newer.
+
+- New: Fast Rendering in Video Settings, Advanced, for computers with a graphics card of their own. The pack draws a smaller picture and Antimatter puts the full size together from the last frames. It is on Auto from the start and then draws half of the width and height in Full HD and 1440p, 40 percent in 4K and a little more in small windows. Off, 67, 58 and 50 percent can be chosen, with Antimatter 0.5.13 also 40, 33 and 25. On graphics built into the processor there is nothing to set, because it would be slower there. If a pack's picture turns black again and again with it, the pack gets its full size back by itself.
+- 1.21.1: packs that need compute programs now work: FastPBR, Noble, Reverie, Glimmer, RenderPearl, Shrimple, Just Colored Lighting, Allium, Arc, Alpha Piscium and OPAL. Solas and Rethinking Voxels have their coloured light. This needs OpenGL 4.3. Where it is missing (macOS, very old graphics cards) the Shader Packs screen says that the pack cannot run on this computer.
+- 1.21.1: water looks the way the pack wants it in Nostalgia, which had no water surface at all, and in Super Duper Vanilla, I Like Vanilla, SoftVoxelsLite, VanillaPlus, UShader, Hysteria and Kappa.
+- 1.21.1: packs without programs for Distant Land now draw it with their programs for near land, so it has the pack's light, water and sunset. Until now it showed an edge where the last real chunk ends.
+- 26.4.1: Distant Land also shows in packs that leave the blocks to the game (Simple Saturation), is no longer almost black in Mello, and has no light line in the water where near and far meet.
+- Distant Land with Sildur's Vibrant no longer lies in full fog.
+- 1.21.1: the first load of a pack takes less time.
+- The Shader Packs screen has tighter rows, and its pages change at once.
+- Known: on 1.21.1 春 draws no land. RenderPearl's torches are white instead of yellowish.
+
+## 0.5.10 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- 26.4.1: clicking about in the menus while the game still loads no longer brings up the Mojang loading screen. A click that came just as a menu opened stopped the early menus.
+- 26.4.1: buttons make their click sound from the start, also before the game has loaded its own sounds, with the volume you have set.
+- 26.4.1: what you have typed into a search box and how far a list is scrolled stay as they are while the game takes over.
+- New logo: the same star, white and glowing on black.
+
+## 0.5.9 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Calmer menus in the same style. What the mouse is over turns white at once, with a few small dots along its edge. The glow is about half as strong, and nothing moves by itself any more.
+- New hardware is recognized. The recommended settings follow a new graphics card, processor or memory, but nothing you have set changes: they are applied on the very first start, and when you click Defaults for This Device.
+- The free cape is worn once an email address is connected to it. The game says so before it opens the page.
+- 26.4.1, on a server with Antimatter Server: other players stay visible as far as the server shows them, also where the land between is drawn by Distant Land.
+- Prepared for the next Antimatter Shaders: on computers with a graphics card of their own, the setting Fast Rendering appears in Video Settings, Advanced.
+
+## 0.5.8 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Benchmark: once your account has its free cape, the button says Send Result. What a report contains is shown before the first one only, then a result is sent with one click. If something goes wrong, it now says whether the site could not be reached or did not take the result.
+
+## 0.5.7 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- New: Cape Physics. Capes swing and bend a little with your movement, with the weight of a thick cape, instead of turning as one stiff board. On by default (off on the weakest computers), with a switch in Options, Skin Customization, Antimatter Capes.
+- 26.4.1, on a server with Antimatter Server: the land comes back by itself when the plugin is started again, and a slow computer asks for fewer real chunks by itself while the land fills the view.
+
+## 0.5.6 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Capes can have an inside of their own, made in the cape designer.
+- 26.4.1: prepared for Antimatter Server, the coming plugin for Calcite servers. On a server with it, Distant Land comes from the server, also where you have never been.
+
+## 0.5.5 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- New: a benchmark inside the game. Options, Video Settings, Advanced, Run Benchmark: it flies through a world of its own, with or without shaders, shows the frame rate of every test with a graph, and makes a picture of the result to share. The world is deleted afterwards and your settings stay as they are. Who sends the result to vancevoj.com gets a free Antimatter cape. This replaces the separate Antimatter Benchmark.
+
+## 0.5.4 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- New: Distant Land. The world goes on far beyond the render distance, computed from the seed and from what you have already seen. It is finest right behind the real chunks and gets coarser towards the horizon, and it adjusts itself to your computer. With shader packs it shows from Antimatter Shaders 0.4.2 on. On servers it shows what you have seen there. You find it under Render Distance, with its own distance, detail and building speed. It is on by default where the computer is fast enough.
+- Most settings work at once now, without a restart. Where one does not, its description says when it takes effect.
+- The Overlay tab is called GUI. New there: Antimatter's look for all of Minecraft's menus (off by default), and a switch that gives the settings pages Minecraft's own look.
+- The F3 screen has the look of Antimatter's settings.
+- 26.4.1: the menus work while the game still loads. Options with all their pages, the world list and the server list open right away from the early title screen. What you change is kept, and a world or server you choose opens as soon as the game is ready.
+
+## Antimatter Shaders 0.4.3 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.4 or newer.
+
+- Render Scale in Video Settings now works with shader packs on 26.4.1 too, also on Auto. Until now packs were always drawn at full size there, which was too much for weaker graphics.
+- 26.4.1: brightness and clouds that a pack keeps from earlier frames survive a change of the window size.
+- With Render Scale some packs showed a thin line in the middle of the sky. It is gone.
+
+## Antimatter Shaders 0.4.2 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.4 or newer.
+
+- Distant Land of Antimatter 0.5.4 shows with shader packs too, in the look of the pack.
+- New look for the Shader Packs screen and the settings of a pack, the same as Antimatter's Video Settings.
+- While a pack compiles, a small panel in the game says how far it is. Switching shaders on and off says so too.
+- 26.4.1: fixed a crash that could happen when shaders were switched on or off with Distant Land on.
+- 26.4.1: the sides of grass blocks could be completely green with BSL, Solas, MakeUp and other packs. Their earth is back.
+- 26.4.1: the key I opens the list of shader packs.
+- 1.21.1: packs that read the picture under its old name were black and now show (PSX Shader, Lethal Shaders, Sildur's Enhanced Default, Tea, I Like Vanilla, Pegasus, aretrovision).
+- 1.21.1: more packs compile that drivers with strict rules refused (Mello, Ebin Resurrected, Pastel).
+- Known on 1.21.1: packs that need compute programs are not complete yet. Just Colored Lighting has no light from torches at night, and Glimmer, Allium, Arc, Alpha Piscium, OPAL, Shrimple and Reverie do not look right.
+
+## 0.5.3 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- The Performance overlay has the look of Antimatter's settings. The frame graph is always part of it, and slow frames light up.
+
+## 0.5.2 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Windows, 26.4.1: the title screen is there within a few seconds of starting the game, as on Linux. Until now this was switched off on Windows.
+- 1.21.1: fixed mods that ask for textures while the game still loads in the background (Cobblemon could not open a world, Better Block Entities lost its models).
+- 1.21.1: more parts step aside next to VulkanMod.
+
+## 0.5.1 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Leaves are always see-through now, on every device and with Fast graphics too. Leaf Culling does that, and it is on by default on 26.4.1 as well. If you switch it off, Minecraft's own setting decides again.
+- Leaf Culling stays off next to Sodium and other mods that draw the world: they have their own setting for leaves.
+- The Chunk Fade slider shows its whole name and a short value.
+- Fixed a crash on 1.21.1 with VMP on Fabric when joining a world.
+
+## 0.5.0 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- New: Minecraft 26.4.1.
+- New: Antimatter for Fabric, and a version that needs no mod loader. Double-click it and choose Antimatter in the Minecraft Launcher.
+- When Antimatter is the only mod it uses more CPU cores for mobs and new chunks. Next to other mods these parts stay off to be safe.
+- Mobs, chests, signs and other block entities cost far less when there are many of them, with shader packs too.
+- New land appears sooner, and flying through it stutters less.
+- A new look for Video Settings. Hovering over a setting says when it is one of Minecraft's own.
+- World generation: two buildings placed at the same moment no longer share a stone, and fortresses and strongholds are planned one at a time.
+
+## Antimatter Shaders 0.4.1 | Minecraft 1.21.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.0 or newer.
+
+- Fixed on Fabric: with Sodium installed, joining a world never finished. Shader packs now stay off next to Sodium and
+  other mods that draw the world themselves, and the Shader Packs screen says why.
+
+## Antimatter Shaders 0.4.0 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Requires Antimatter 0.5.0 or newer.
+
+- New: Minecraft 26.4.1, Fabric, and a version that needs no mod loader.
+- Fixed packs that were tinted red (Photon, Mellow, Super Duper Vanilla and others): the clear colour of a buffer was read wrong.
+- Fixed waterfalls: falling water is now lit and mirrored as it stands, not as if it lay flat.
+- Packs can bring raw and three dimensional textures, set the size of their buffers and scale single passes.
+- Many mobs with shaders cost much less.
+- Entering a world with a shader pack is about a quarter faster on 1.21.1.
+- Known: on 1.21.1 a few packs do not work yet, among them Shrimple and Noble. They work on 26.4.1.
+
 ## 0.4.1
 
 - New description in the mods list that says what Antimatter does, with links to the website and the issue page.

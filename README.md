@@ -8,7 +8,7 @@
 
 The fastest way to play Minecraft. Higher frame rates, low latency and quicker loading. Antimatter fundamentally rethinks how graphics are displayed on Minecraft. On first start Antimatter picks video settings for your device, and Auto render scale and shadow quality help integrated graphics. You can change all of them in Video Settings.
 
-This repository is for **downloads, changelogs and issue reports**. The source code is not currently public, although this may change in the near future.
+This repository is for **changelogs and issue reports**. Downloads are only on the website. The source code is not currently public, although this may change in the near future.
 
 ## Download
 
