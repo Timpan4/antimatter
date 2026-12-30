@@ -26,6 +26,6 @@ Antimatter Shaders runs packs made for OptiFine and Iris. [Writing shader packs 
 
 ## Legal
 
-Antimatter is free to download and use for personal play. Do not re-upload or redistribute it. All rights reserved. See the [terms](https://antimatter.rip/terms) and [privacy policy](https://antimatter.rip/privacy).
+Antimatter is free to download and use for personal play. Do not re-upload or redistribute it. All rights reserved. See the [license](LICENSE.md), the [terms](https://antimatter.rip/terms) and [privacy policy](https://antimatter.rip/privacy).
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
