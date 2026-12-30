@@ -22,10 +22,12 @@ Antimatter does the same jobs as Sodium, Lithium, FerriteCore, ModernFix and a f
 
 ## Writing shader packs
 
-Antimatter Shaders runs packs made for OptiFine and Iris. [Writing shader packs for Antimatter](docs/SHADERS.md) explains how to make one, with two example packs.
+[Antimatter Shaders](https://github.com/vancevoj/antimatter-shaders) runs packs made for OptiFine and Iris. [Writing shader packs for Antimatter](docs/SHADERS.md) explains how to make one, with two example packs.
 
-## Legal
+## License
 
-Antimatter is free to download and use for personal play. Do not re-upload or redistribute it. All rights reserved. See the [license](LICENSE.md), the [terms](https://antimatter.rip/terms) and [privacy policy](https://antimatter.rip/privacy).
+[PolyForm Shield 1.0.0](LICENSE.md): use, change and share it for anything except a competing product. The [terms](https://antimatter.rip/terms) and the [privacy policy](https://antimatter.rip/privacy) are on the website.
+
+Required Notice: Copyright 2026 vancevoj (https://antimatter.rip)
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
