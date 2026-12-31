@@ -90,7 +90,7 @@ public final class Collide {
 
                     {"net.minecraft.core.Cursor3D", ""}};
             for (int i = 0; who == null && i < more.length; i++) {
-                who = ForeignMixins.touching(more[i][0], more[i][1].isEmpty() ? Set.of() : Set.of(more[i][1].split(",")));
+                who = ForeignMixins.touchingExcept(more[i][0], more[i][1].isEmpty() ? Set.of() : Set.of(more[i][1].split(",")), PhaseGate.compatible(more[i][0]));
             }
             if (who != null) {
                 Guard.disable(Feature.SIM_COLLIDE, "another mod owns part of entity collisions (" + who + ")");
@@ -380,7 +380,7 @@ public final class Collide {
 
     /** Shapes come straight from the block. False for an entity whose collision context decides more than that. */
     private static boolean plainContext(Entity entity) {
-        return true;
+        return !PhaseGate.phasing(entity);
     }
 
     // ------------------------------------------------------------------ Entity.collide

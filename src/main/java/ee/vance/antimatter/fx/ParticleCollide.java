@@ -260,7 +260,8 @@ public final class ParticleCollide {
             return ready > 0;
         }
         try {
-            String own = Foreign.touchingAny(Set.of("collideBoundingBox", "collectColliders", "getBlockCollisions"),
+            // Just Dire Things changes collisions for players alone, and a particle has no entity.
+            String own = Foreign.touchingAnyExcept(ee.vance.antimatter.sim.PhaseGate.MIXIN, Set.of("collideBoundingBox", "collectColliders", "getBlockCollisions"),
                     "net.minecraft.world.entity.Entity", "net.minecraft.world.level.CollisionGetter", "net.minecraft.world.level.Level",
                     "net.minecraft.client.multiplayer.ClientLevel");
             if (own == null) {

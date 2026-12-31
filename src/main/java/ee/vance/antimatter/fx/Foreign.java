@@ -17,7 +17,16 @@ public final class Foreign {
 
     /** The first foreign mixin on {@code className} touching one of {@code methods}, or null when there is none. */
     public static String touching(String className, Set<String> methods) {
-        List<ForeignPatches.Hit> hits = ForeignPatches.hits(className, methods);
+        return touchingExcept(null, className, methods);
+    }
+
+    /** As above, without one mixin (its class name, or null) that is known to change nothing here. */
+    static String touchingExcept(String compatible, String className, Set<String> methods) {
+        return first(ForeignPatches.hits(className, methods), compatible);
+    }
+
+    static String first(List<ForeignPatches.Hit> all, String compatible) {
+        List<ForeignPatches.Hit> hits = all.stream().filter(h -> !h.mixin().equals(compatible)).toList();
         if (hits.isEmpty()) {
             return null;
         }
@@ -31,8 +40,12 @@ public final class Foreign {
 
     /** First hit over several classes, as "class: mixin", or null. */
     public static String touchingAny(Set<String> methods, String... classNames) {
+        return touchingAnyExcept(null, methods, classNames);
+    }
+
+    static String touchingAnyExcept(String compatible, Set<String> methods, String... classNames) {
         for (String c : classNames) {
-            String hit = touching(c, methods);
+            String hit = touchingExcept(compatible, c, methods);
             if (hit != null) {
                 return c.substring(c.lastIndexOf('.') + 1) + " <- " + hit;
             }
