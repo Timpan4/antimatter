@@ -497,14 +497,38 @@ public final class Deferred {
         Log.warn("Finishing the background load before continuing: " + why);
         NeedTime.early(why + " (finished on the spot)");
         Minecraft mc = Minecraft.getInstance();
-        while (pending) {
-            Runnable r = HELD.isEmpty() ? QUEUE.poll() : HELD.poll();
-            if (r != null) {
-                run(r);
-                continue;
-            }
-            mc.managedBlock(() -> !pending || !QUEUE.isEmpty());
+        // The game's other tasks have to run meanwhile: the early part, its applies and a full reload all finish through
+        // them. What the server sent behind its login packet must not, there is no player for it yet.
+        boolean login = mc.player == null;
+        if (login) {
+            PACKETS.hold();
         }
+        try {
+            while (pending) {
+                Runnable r = HELD.isEmpty() ? QUEUE.poll() : HELD.poll();
+                if (r != null) {
+                    run(r);
+                    continue;
+                }
+                mc.managedBlock(() -> !pending || !QUEUE.isEmpty());
+            }
+        } finally {
+            if (login) {
+                PACKETS.release();
+            }
+        }
+    }
+
+    private static final PacketHold PACKETS = new PacketHold(r -> Minecraft.getInstance().tell(r));
+
+    /** Any thread: every task on its way into the game thread's queue. Those of the network can be kept back until there is a player. */
+    public static Runnable queued(Runnable task) {
+        return ofNetwork(Thread.currentThread().getName()) && Minecraft.getInstance().player == null ? PACKETS.mark(task) : task;
+    }
+
+    /** Minecraft names the threads of all its connections like this, also those within the game. */
+    static boolean ofNetwork(String thread) {
+        return thread.startsWith("Netty ");
     }
 
     // ---------------------------------------------------------------- gates

@@ -1,5 +1,6 @@
 package ee.vance.antimatter.mixin.bootsplit;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -30,6 +31,12 @@ public abstract class MinecraftSplitMixin {
     @Inject(method = "runTick", at = @At("HEAD"))
     private void antimatter$drain(boolean renderLevel, CallbackInfo ci) {
         Deferred.frame();
+    }
+
+    /** Packets are recognised by the thread that hands them over, so a login that waits for the background load can keep them back. */
+    @ModifyReturnValue(method = "wrapRunnable", at = @At("RETURN"))
+    private Runnable antimatter$queued(Runnable task) {
+        return Deferred.queued(task);
     }
 
     /** Screens other than vanilla menus wait for the background load. */
