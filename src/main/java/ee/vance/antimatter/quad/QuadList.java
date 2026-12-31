@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.RandomAccess;
+import java.util.Set;
 
 /**
  * A whole item model at once ({@code render.itemLists}): {@code ItemRenderer.renderQuadList} into vanilla's own buffer
@@ -56,6 +57,9 @@ public final class QuadList {
             point = c.point;
         }
         if (vc.getClass() != BufferBuilder.class || !(list instanceof RandomAccess)) {
+            return false;
+        }
+        if (ItemHooks.concerned(list)) {
             return false;
         }
         return write((BufferBuilder) vc, stack.last(), list, item, light, overlay, colors, normal, point);
@@ -144,7 +148,7 @@ public final class QuadList {
         if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return false;
         try {
             String why = ByteOrder.nativeOrder() != ByteOrder.LITTLE_ENDIAN ? "big endian platform" : null;
-            if (why == null && ForeignPatches.touching("net/minecraft/client/renderer/entity/ItemRenderer", "renderQuadList") != null) why = "another mod changes how items are drawn";
+            if (why == null && ItemHooks.unknown(ForeignPatches.hits("net/minecraft/client/renderer/entity/ItemRenderer", Set.of("renderQuadList"))) != null) why = "another mod changes how items are drawn";
             if (why == null) why = ForeignPatches.on("net/minecraft/client/renderer/block/model/BakedQuad");
             if (why == null) why = selfTest();
             if (why != null) {
