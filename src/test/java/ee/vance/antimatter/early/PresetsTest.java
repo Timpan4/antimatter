@@ -21,7 +21,7 @@ class PresetsTest {
             Map<String, String> kept = new TreeMap<>(now);
             kept.remove("terrain.distantLand"); // no preset has anything to do with it
             p.leave(kept, false);
-            Map<String, String> set = goal.equals(Goal.FPS) ? Map.of("renderDistance", "10", "particles", "ALL", "maxFps", "260") : Map.of("renderDistance", "20", "particles", "ALL", "maxFps", "260");
+            Map<String, String> set = goal.equals(Goal.FPS) ? Map.of("renderDistance", "10", "particles", "ALL", "maxFps", "260") : goal.equals(Goal.DEFAULT) ? Map.of("renderDistance", "12", "particles", "ALL", "maxFps", "260") : Map.of("renderDistance", "20", "particles", "ALL", "maxFps", "260");
             now.putAll(set);
             p.took(goal, set);
         }
@@ -34,7 +34,7 @@ class PresetsTest {
 
     @Test
     void aChangeOfThePlayerMakesItCustomAndNothingElseMoves() {
-        for (String goal : new String[]{Goal.FPS, Goal.GRAPHICS}) {
+        for (String goal : new String[]{Goal.FPS, Goal.DEFAULT, Goal.GRAPHICS}) {
             Game g = new Game();
             g.click(goal);
             assertNull(g.p.changed(g.now));
@@ -56,7 +56,7 @@ class PresetsTest {
     void distantLandIsAMatterOfItsOwn() {
         for (String on : new String[]{"true", "false"}) {
             Game g = new Game();
-            for (String goal : new String[]{Goal.FPS, Goal.GRAPHICS, Goal.CUSTOM, Goal.GRAPHICS, Goal.FPS, Goal.CUSTOM}) {
+            for (String goal : new String[]{Goal.FPS, Goal.GRAPHICS, Goal.CUSTOM, Goal.DEFAULT, Goal.GRAPHICS, Goal.FPS, Goal.DEFAULT, Goal.CUSTOM}) {
                 g.now.put("terrain.distantLand", on);
                 g.click(goal);
                 assertEquals(on, g.now.get("terrain.distantLand"), goal);
@@ -117,11 +117,11 @@ class PresetsTest {
     }
 
     @Test
-    void aNewPlayerStartsWithHighFps() {
+    void aNewPlayerStartsWithDefault() {
         Presets p = new Presets(Goal.NONE, "", "");
-        assertEquals(Goal.FPS, p.lit(true));
-        p.took(Goal.FPS, Map.of("renderDistance", "10"));
-        assertEquals(Goal.FPS, p.lit(true));
+        assertEquals(Goal.DEFAULT, p.lit(true));
+        p.took(Goal.DEFAULT, Map.of("renderDistance", "12"));
+        assertEquals(Goal.DEFAULT, p.lit(true));
         assertTrue(p.custom(true).isEmpty(), "there never were any own settings");
         assertEquals(Goal.CUSTOM, p.lit(true), "a click counts even when nothing changes");
     }

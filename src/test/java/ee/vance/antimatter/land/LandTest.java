@@ -461,6 +461,28 @@ class LandTest {
         assertEquals(8192, fast.range());
     }
 
+    /** What is near is seen most: first it gets fine, then the horizon moves away. On every class it starts finer than Medium, and on a card of its own finer than High. */
+    @Test
+    void theLandGetsFineBeforeItGoesFar() {
+        long gb = 1L << 30;
+        for (int card = 0; card < 3; card++) {
+            LandPace[] p = new LandPace[2];
+            for (int i = 0; i < 2; i++) p[i] = LandPace.forCard(card == 0, card == 1 ? 4L << 20 : 8L << 20, 16, 4 * gb);
+            double before = p[0].pixels();
+            int start = p[0].range();
+            assertTrue(before < LandWish.pixels("medium"));
+            play(p[0], 1_500, 8_000_000, px -> 20_000, 0);
+            assertTrue(p[0].pixels() < before && p[0].range() == start, "finer first: " + p[0].pixels() + ", " + p[0].range());
+            play(p[1], 40_000, 8_000_000, px -> 20_000, 0);
+            assertTrue(p[1].range() > start, "then farther");
+        }
+        assertTrue(LandPace.forCard(false, 8L << 20, 16, 4 * gb).pixels() < LandWish.pixels("high"));
+        // Too much for this computer: coarser again after a few measurements, as before.
+        LandPace weak = LandPace.forCard(true, 0, 8, 4 * gb);
+        play(weak, 40_000, 10_000_000, px -> 4e7 / (px * px), 0);
+        assertTrue(weak.pixels() > 5, weak.pixels() + " pixels");
+    }
+
     /** A detail the player has chosen stays. Only the distance is left to give, and for Ultra the land may cost more before it does. */
     @Test
     void ultraIsNotPaidForWithTheHorizon() {
@@ -473,7 +495,7 @@ class LandTest {
         }
         LandPace far = new LandPace(3, 2, 4096, 16384, 4);
         far.wish(0, 1.8, 0);
-        play(far, 40_000, 4_000_000, px -> 3_000_000, 0);
+        play(far, 40_000, 4_000_000, px -> 5_000_000, 0);
         assertEquals(1024, far.range(), "too much is too much");
     }
 

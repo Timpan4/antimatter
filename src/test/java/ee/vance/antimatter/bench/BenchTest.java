@@ -147,15 +147,33 @@ class BenchTest {
     }
 
     @Test
-    void thePathIsNeverPartOfACommand() {
+    void onlyLinuxNeedsAnotherProgramForThePicture() throws Exception {
         Path f = Path.of("/tmp/it's; rm -rf $HOME `x` \"y\".png");
-        for (String os : new String[]{"Windows 11", "Mac OS X", "Linux"}) {
-            var ways = Clip.ways(os, "wayland-0", ":0", f);
-            assertFalse(ways.isEmpty());
-            for (var b : ways) for (String part : b.command()) assertTrue(!part.contains("rm -rf") || part.equals(f.toAbsolutePath().toString()), part);
+        for (String os : new String[]{"Windows 11", "Windows 10", "Mac OS X"}) assertTrue(Clip.direct(os), os);
+        assertFalse(Clip.direct("Linux"));
+        for (var b : Clip.tools("wayland-0", ":0", f)) for (String part : b.command()) assertTrue(!part.contains("rm -rf") || part.equals(f.toAbsolutePath().toString()), part);
+        assertEquals(List.of("wl-copy", "--type", "image/png"), Clip.tools("wayland-0", null, f).getFirst().command());
+        assertTrue(Clip.tools(null, "", f).isEmpty());
+        for (String file : new String[]{"Clip", "Shot"}) {
+            // the class itself, so it holds in every edition: no text in it names one of these
+            String source;
+            try (var in = BenchTest.class.getResourceAsStream(file + ".class")) {
+                source = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1).toLowerCase(java.util.Locale.ROOT);
+            }
+            for (String word : new String[]{"powershell", "cmd.exe", "osascript"}) assertFalse(source.contains(word), word);
         }
-        assertEquals(List.of("wl-copy", "--type", "image/png"), Clip.ways("Linux", "wayland-0", null, f).getFirst().command());
-        assertTrue(Clip.ways("Linux", null, "", f).isEmpty());
+    }
+
+    /** The bitmap Windows gets, read back by a reader that is not ours: with the head of a file before it. */
+    @Test
+    void theBitmapForWindowsIsThePicture() throws Exception {
+        int[] argb = {0xFF112233, 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFFFF, 0xFF000000};
+        var dib = Clip.dib(new Picture.Image(3, 2, argb));
+        var file = java.nio.ByteBuffer.allocate(14 + dib.remaining()).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        file.put((byte) 'B').put((byte) 'M').putInt(14 + dib.remaining()).putInt(0).putInt(54).put(dib);
+        var read = ImageIO.read(new java.io.ByteArrayInputStream(file.array()));
+        assertEquals(3, read.getWidth());
+        for (int i = 0; i < argb.length; i++) assertEquals(argb[i], read.getRGB(i % 3, i / 3), "pixel " + i);
     }
 
     @Test
