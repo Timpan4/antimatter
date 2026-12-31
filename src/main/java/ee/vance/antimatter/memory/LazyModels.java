@@ -23,14 +23,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.AbstractMap;
+import java.util.AbstractSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -45,9 +48,8 @@ import java.util.stream.Collectors;
  * <p>Vanilla bakes every top level model of every mod in ModelBakery.bakeModels, then looks up a model for every block
  * state and every item. Here bakeModels only records the texture getter; the top level map becomes a {@link BakedMap}
  * that bakes a model the first time anything asks for it, with the same baker, the same model state and the same
- * texture getter vanilla uses, under one lock per bakery (vanilla's bakery caches are plain hash maps). Any use that
- * needs the whole map (size, iteration, views, equality) bakes everything left, in vanilla's order, and from then on the
- * map is a plain HashMap with the same content as vanilla's. The block state map and the item model map resolve
+ * texture getter vanilla uses, under one lock per bakery (vanilla's bakery caches are plain hash maps). Key scans include pending models until a bake fails. Operations needing all values
+ * bake the rest in vanilla's order. The block state map and the item model map resolve
  * through it on first use and keep the answer, so the hot path is one concurrent map read.
  *
  * <p>Vanilla takes its block state and item snapshots after ModelEvent.ModifyBakingResult; a later change to the top
@@ -212,6 +214,12 @@ public final class LazyModels {
      * the bake that asked): the models that are not pure are baked now, at vanilla's moment.
      */
     public static void installed(BakedMap m) {
+        synchronized (m) {
+            if (m.pending.isEmpty()) {
+                m.finishIfDrained();
+                return;
+            }
+        }
         m.session.bakeImpureNow();
     }
 
@@ -265,7 +273,7 @@ public final class LazyModels {
         Session s = current;
         return String.format(Locale.ROOT, "Lazy models: %s, %d of %d baked (%d at vanilla's moment for custom loaders, %d on demand, %d in the background, %.0f ms baking)%s",
                 stepAside != null ? "off (" + stepAside + ")" : s == null ? "not used" : s.map.full ? "full map asked" : "lazy",
-                s == null ? 0 : s.map.bakedCount(), s == null ? 0 : s.top.size(), EAGER.get(), LAZY_BAKED.get() - EAGER.get(), PREBAKED.get(),
+                s == null ? 0 : s.map.bakedCount(), s == null ? 0 : s.total, EAGER.get(), LAZY_BAKED.get() - EAGER.get(), PREBAKED.get(),
                 BAKE_NANOS.get() / 1e6, fullBy.isEmpty() ? "" : ", full map asked by " + fullBy) + "; " + RenderBakes.line();
     }
 
@@ -397,12 +405,13 @@ public final class LazyModels {
     }
 
     public static final class Session {
-        final ModelBakery bakery;
-        final java.util.function.BiConsumer<? super ModelResourceLocation, ? super UnbakedModel> loop;
-        final Map<ModelResourceLocation, UnbakedModel> top;
+        ModelBakery bakery;
+        BiConsumer<? super ModelResourceLocation, ? super UnbakedModel> loop;
+        volatile Map<ModelResourceLocation, UnbakedModel> top;
+        final int total;
         final BakedMap map;
         /** Multipart bakes shared between lazy bakes, the same way MultipartShare shares them inside a pass. */
-        final Map<Object, Map<Object, Object>> multipart = new IdentityHashMap<>();
+        Map<Object, Map<Object, Object>> multipart = new IdentityHashMap<>();
         volatile StateMap states;
         final Set<ItemSnapshot> items = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
         /** Set after ModifyBakingResult: later changes to the top level map must not reach the snapshots. */
@@ -414,6 +423,7 @@ public final class LazyModels {
             this.bakery = bakery;
             this.loop = loop;
             this.top = top;
+            this.total = top.size();
             this.map = new BakedMap(this);
         }
 
@@ -532,7 +542,7 @@ public final class LazyModels {
             order = null;
             EAGER.addAndGet(n);
             Log.info(String.format(Locale.ROOT, "Lazy models: %d of %d top level models use custom loaders or mods' model classes and were baked now, as vanilla does, with %d pure models baked before them where vanilla's order shares a sub-model (%.0f ms); the rest wait for first use",
-                    n, top.size(), interleaved, (System.nanoTime() - t0) / 1e6));
+                    n, total, interleaved, (System.nanoTime() - t0) / 1e6));
         }
 
         /** The bake cache keys a pure model asks for: its variants (location, rotation, uv lock) and its item overrides. */
@@ -618,9 +628,10 @@ public final class LazyModels {
             List<Material> outer = MISSING.get();
             MISSING.set(missing);
             Map<Object, Map<Object, Object>> before = MultipartShare.enter(Feature.MEM_MULTIPART.on() ? multipart : null);
-            boolean share = Feature.MEM_MODELS.on(), outerShare = ModelShare.inLazyBake();
+            boolean share = Feature.MEM_MODELS.on();
+            Boolean outerShare = ModelShare.lazyBake();
             if (share) {
-                ModelShare.lazyBake(true);
+                ModelShare.lazyBake(impureIndex < 0);
             }
             try {
                 loop.accept(key, model);
@@ -663,17 +674,17 @@ public final class LazyModels {
 
     /**
      * The top level model map. The HashMap it extends holds what is baked (and what mods put); {@code pending} holds
-     * the keys not baked yet. Every method takes the lock; every whole-map method bakes the rest first.
+     * the keys not baked yet. Key and entry iterators snapshot only keys under the map lock.
      */
     public static final class BakedMap extends HashMap<ModelResourceLocation, BakedModel> {
         final Session session;
         /** Vanilla's top level models, in its iteration order (the bake loop's order). */
-        private final Map<ModelResourceLocation, ?> top;
-        private final Function<ModelResourceLocation, BakedModel> baker;
+        private Map<ModelResourceLocation, ?> top;
+        private Function<ModelResourceLocation, BakedModel> baker;
         private final Runnable beforeChange;
         private Set<ModelResourceLocation> pending;
         /** Keys mods added that vanilla's loop did not have, in the order they came (for the rebuild order). */
-        private final Set<ModelResourceLocation> extra = new LinkedHashSet<>();
+        private Set<ModelResourceLocation> extra = new LinkedHashSet<>();
         volatile boolean full;
 
         BakedMap(Session session) {
@@ -724,6 +735,7 @@ public final class LazyModels {
                     captureKey = pk;
                     captureThread = pt;
                     captured = pc;
+                    finishIfDrained();
                 }
                 if (m != null) {
                     super.put(key, m);
@@ -740,6 +752,26 @@ public final class LazyModels {
             }
         }
 
+        // A nested bake can drain pending while the outer loop still needs the bakery.
+        private void finishIfDrained() {
+            if (full || captureThread != null || !pending.isEmpty()) {
+                return;
+            }
+            pending = java.util.Collections.emptySet();
+            extra = java.util.Collections.emptySet();
+            top = null;
+            baker = null;
+            if (session != null) {
+                // Keep snapshot hooks and diagnostic counts, including when current still points here.
+                session.bakery = null;
+                session.loop = null;
+                session.top = Map.of();
+                session.multipart = null;
+                ModelShare.dropLazy();
+            }
+            full = true;
+        }
+
         /** Everything baked, then rebuilt in vanilla's insertion order: top level order first, then what mods added. */
         private void materialize() {
             if (full) {
@@ -747,6 +779,8 @@ public final class LazyModels {
             }
             long t0 = System.nanoTime();
             int n = pending.size();
+            var top = this.top;
+            var extra = this.extra;
             for (ModelResourceLocation k : top.keySet()) {
                 resolve(k);
             }
@@ -766,8 +800,7 @@ public final class LazyModels {
                 }
             }
             super.putAll(now);
-            pending = java.util.Collections.emptySet();
-            full = true;
+            finishIfDrained();
             String by = caller();
             fullBy = by;
             Log.info(String.format(Locale.ROOT, "Lazy models: the whole model map was asked for by %s; baked the %d left in %.0f ms (from here the map is plain)",
@@ -893,20 +926,19 @@ public final class LazyModels {
         @Override
         public synchronized void clear() {
             beforeChange.run();
-            materialize();
+            pending.clear();
+            finishIfDrained();
             super.clear();
         }
 
         @Override
         public synchronized int size() {
-            materialize();
-            return super.size();
+            return super.size() + pending.size();
         }
 
         @Override
         public synchronized boolean isEmpty() {
-            materialize();
-            return super.isEmpty();
+            return pending.isEmpty() && super.isEmpty();
         }
 
         @Override
@@ -915,10 +947,159 @@ public final class LazyModels {
             return super.containsValue(v);
         }
 
+        private synchronized boolean hasKey(Object key) {
+            return pending.contains(key) || super.containsKey(key);
+        }
+
+        private synchronized boolean removeKey(Object key) {
+            if (!hasKey(key)) {
+                return false;
+            }
+            beforeChange.run();
+            if (pending.remove(key)) {
+                finishIfDrained();
+            } else {
+                super.remove(key);
+            }
+            return true;
+        }
+
+        // Resolving a value moves its key between sets. Never iterate either live hash table across calls.
+        private synchronized List<ModelResourceLocation> keys() {
+            if (full) {
+                return new ArrayList<>(super.keySet());
+            }
+            List<ModelResourceLocation> keys = new ArrayList<>(size());
+            for (ModelResourceLocation k : top.keySet()) {
+                if (pending.contains(k) || super.containsKey(k)) {
+                    keys.add(k);
+                }
+            }
+            for (ModelResourceLocation k : extra) {
+                if (super.containsKey(k)) {
+                    keys.add(k);
+                }
+            }
+            return keys;
+        }
+
+        private abstract class View<T> extends AbstractSet<T> {
+            abstract T element(ModelResourceLocation key);
+
+            @Override
+            public int size() {
+                return BakedMap.this.size();
+            }
+
+            @Override
+            public void clear() {
+                BakedMap.this.clear();
+            }
+
+            @Override
+            public Iterator<T> iterator() {
+                Iterator<ModelResourceLocation> keys = keys().iterator();
+                return new Iterator<>() {
+                    private ModelResourceLocation last;
+                    private boolean removable;
+
+                    @Override
+                    public boolean hasNext() {
+                        return keys.hasNext();
+                    }
+
+                    @Override
+                    public T next() {
+                        last = keys.next();
+                        removable = true;
+                        return element(last);
+                    }
+
+                    @Override
+                    public void remove() {
+                        if (!removable) {
+                            throw new IllegalStateException();
+                        }
+                        removeKey(last);
+                        removable = false;
+                    }
+                };
+            }
+        }
+
+        private final class Keys extends View<ModelResourceLocation> {
+            @Override
+            ModelResourceLocation element(ModelResourceLocation key) {
+                return key;
+            }
+
+            @Override
+            public boolean contains(Object key) {
+                return hasKey(key);
+            }
+
+            @Override
+            public boolean remove(Object key) {
+                return removeKey(key);
+            }
+        }
+
+        private final class Entries extends View<Map.Entry<ModelResourceLocation, BakedModel>> {
+            @Override
+            public boolean contains(Object o) {
+                if (!(o instanceof Map.Entry<?, ?> e)) {
+                    return false;
+                }
+                Object key = e.getKey(), value = e.getValue();
+                synchronized (BakedMap.this) {
+                    return Objects.equals(get(key), value) && hasKey(key);
+                }
+            }
+
+            @Override
+            public boolean remove(Object o) {
+                return o instanceof Map.Entry<?, ?> e && BakedMap.this.remove(e.getKey(), e.getValue());
+            }
+
+            @Override
+            Map.Entry<ModelResourceLocation, BakedModel> element(ModelResourceLocation key) {
+                return new Map.Entry<>() {
+                    @Override
+                    public ModelResourceLocation getKey() {
+                        return key;
+                    }
+
+                    @Override
+                    public BakedModel getValue() {
+                        return get(key);
+                    }
+
+                    @Override
+                    public BakedModel setValue(BakedModel value) {
+                        return put(key, value);
+                    }
+
+                    @Override
+                    public boolean equals(Object o) {
+                        return o instanceof Map.Entry<?, ?> e && Objects.equals(key, e.getKey()) && Objects.equals(getValue(), e.getValue());
+                    }
+
+                    @Override
+                    public int hashCode() {
+                        return Objects.hashCode(key) ^ Objects.hashCode(getValue());
+                    }
+
+                    @Override
+                    public String toString() {
+                        return key + "=" + getValue();
+                    }
+                };
+            }
+        }
+
         @Override
         public synchronized Set<ModelResourceLocation> keySet() {
-            materialize();
-            return super.keySet();
+            return full ? super.keySet() : new Keys();
         }
 
         @Override
@@ -929,8 +1110,7 @@ public final class LazyModels {
 
         @Override
         public synchronized Set<Map.Entry<ModelResourceLocation, BakedModel>> entrySet() {
-            materialize();
-            return super.entrySet();
+            return full ? super.entrySet() : new Entries();
         }
 
         @Override

@@ -106,13 +106,89 @@ class LazyModelsTest {
         assertSame(eager.putIfAbsent(key(10), w), lazy.putIfAbsent(key(10), w));
         assertEquals(eager.replace(key(11), w), lazy.replace(key(11), w));
         assertFalse(lazy.full);
-        // Whole-map calls: everything baked, same content.
         assertEquals(eager.size(), lazy.size());
+        assertFalse(lazy.full);
+        // Asking for all values still completes the map.
+        assertEquals(eager.size(), lazy.values().size());
         assertTrue(lazy.full);
         assertEquals(eager, lazy);
         assertEquals(eager.keySet(), lazy.keySet());
         for (var e : eager.entrySet()) {
             assertSame(e.getValue(), lazy.get(e.getKey()));
+        }
+    }
+
+    @Test
+    void namespaceScansAndKeyRemovalDoNotBake() {
+        var top = top(5);
+        var bakes = new AtomicInteger();
+        var lazy = new LazyModels.BakedMap(null, top, baker(models(top), bakes), () -> { });
+        var keys = lazy.keySet();
+        var extra = new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath("other", "x"), "inventory");
+        lazy.put(extra, null);
+        assertEquals(6, keys.size());
+        assertFalse(lazy.isEmpty());
+        assertTrue(keys.contains(key(1)));
+        assertEquals(5, keys.stream().filter(k -> k.id().getNamespace().equals("t")).distinct().count());
+        assertTrue(keys.remove(extra));
+        assertTrue(keys.remove(key(1)));
+        assertFalse(keys.remove(key(1)));
+        var it = keys.iterator();
+        assertThrows(IllegalStateException.class, it::remove);
+        var first = it.next();
+        it.remove();
+        assertThrows(IllegalStateException.class, it::remove);
+        assertFalse(keys.contains(first));
+        assertEquals(3, lazy.size());
+        assertEquals(0, bakes.get());
+        assertFalse(lazy.full);
+    }
+
+    @Test
+    void entriesResolveOnlyTheRequestedValue() {
+        var top = top(10);
+        var models = models(top);
+        var bakes = new AtomicInteger();
+        var lazy = new LazyModels.BakedMap(null, top, baker(models, bakes), () -> { });
+        var entries = lazy.entrySet();
+        var byKey = new HashMap<ModelResourceLocation, Map.Entry<ModelResourceLocation, BakedModel>>();
+        for (var entry : entries) {
+            assertNull(byKey.put(entry.getKey(), entry));
+        }
+        assertEquals(top.keySet(), byKey.keySet());
+        assertEquals(0, bakes.get());
+        assertSame(models.get(key(2)), byKey.get(key(2)).getValue());
+        assertEquals(1, bakes.get());
+        assertSame(models.get(key(3)), byKey.get(key(3)).setValue(null));
+        assertTrue(lazy.containsKey(key(3)));
+        assertNull(lazy.get(key(3)));
+        assertEquals(2, bakes.get());
+        assertNull(byKey.get(key(7)).getValue());
+        assertFalse(lazy.keySet().contains(key(7)));
+        assertEquals(9, entries.size());
+        assertEquals(3, bakes.get());
+        assertFalse(lazy.full);
+    }
+
+    @Test
+    void drainingReleasesBakeInputsButKeepsModels() throws ReflectiveOperationException {
+        var top = new HashMap<ModelResourceLocation, net.minecraft.client.resources.model.UnbakedModel>();
+        top.put(key(0), null);
+        var session = new LazyModels.Session(null, (k, u) -> fail(), top);
+        var lazy = session.map;
+        var added = model("added");
+        lazy.put(key(1), added);
+        assertTrue(lazy.keySet().remove(key(0)));
+        assertTrue(lazy.full);
+        assertEquals(1, session.total);
+        assertNull(session.loop);
+        assertNull(session.multipart);
+        assertTrue(session.top.isEmpty());
+        assertSame(added, lazy.get(key(1)));
+        for (String name : List.of("top", "baker")) {
+            var field = LazyModels.BakedMap.class.getDeclaredField(name);
+            field.setAccessible(true);
+            assertNull(field.get(lazy));
         }
     }
 

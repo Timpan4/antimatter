@@ -1,12 +1,15 @@
 package ee.vance.antimatter.memory;
 
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.core.Direction;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -16,8 +19,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * <li>Equal quad vertex arrays become one array: the same face baked for a block and for its item, rotations that
  * land on the same vertices, the same model reused by several blocks. Only quads of exactly BakedQuad, only arrays
  * that went into a finished model (the model builder's quads are complete), only while loading.</li>
- * <li>The model's face lists (plain ArrayLists the builder grew to capacity 10) are trimmed to their size: the same
- * list object with the same quads in the same order.</li>
+ * <li>The model's face lists (plain ArrayLists the builder grew to capacity 10) are trimmed. Pure lazy
+ * bakes can also share empty lists and store single quads without a backing array.</li>
  * </ul>
  * Nothing in vanilla or NeoForge writes to a baked quad's vertices; FerriteCore shared them the same way.
  */
@@ -67,17 +70,48 @@ public final class ModelShare {
         return c;
     }
 
-    public static boolean inLazyBake() {
-        return LAZY_BAKE.get() != null;
+    static synchronized void dropLazy() {
+        lazyVerts = null;
     }
 
-    /** A lazy bake starts (true) or ends (false) on this thread; nested bakes restore the outer value. */
-    public static void lazyBake(boolean on) {
-        if (on) {
-            LAZY_BAKE.set(Boolean.TRUE);
-        } else {
+    /** Null outside a lazy bake, true for the pure pass, false inside a custom loader. */
+    static Boolean lazyBake() {
+        return LAZY_BAKE.get();
+    }
+
+    static void lazyBake(Boolean pure) {
+        if (pure == null) {
             LAZY_BAKE.remove();
+        } else {
+            LAZY_BAKE.set(pure);
         }
+    }
+
+    /** Vanilla's builder owns the input map. Leave it usable and leave custom loaders' lists mutable. */
+    public static Map<Direction, List<BakedQuad>> faces(Map<Direction, List<BakedQuad>> faces) {
+        if (faces == null) {
+            return null;
+        }
+        if (faces.getClass() == EnumMap.class && Boolean.TRUE.equals(lazyBake())) {
+            var copy = new EnumMap<Direction, List<BakedQuad>>(Direction.class);
+            faces.forEach((side, quads) -> copy.put(side, compact(quads)));
+            return copy;
+        }
+        faces.values().forEach(ModelShare::list);
+        return faces;
+    }
+
+    public static List<BakedQuad> compact(List<BakedQuad> quads) {
+        if (quads != null && quads.getClass() == ArrayList.class && Boolean.TRUE.equals(lazyBake())) {
+            if (quads.isEmpty()) {
+                return List.of();
+            }
+            if (quads.size() == 1 && quads.getFirst() != null) {
+                quads = List.of(quads.getFirst());
+            }
+        }
+        list(quads);
+        return quads;
     }
 
     public interface QuadSlot {
