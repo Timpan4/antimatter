@@ -21,7 +21,13 @@ class RivalsTest {
     @Test
     void theyAreNamedWithTheirNamesMostExpensiveFirst() {
         var found = Rivals.in(Set.of("minecraft", "antimatter", "lithium", "jei", "iris", "sodium", "ferritecore"));
-        assertEquals(List.of("Sodium", "Iris", "Lithium", "FerriteCore"), found.stream().map(Rivals.Rival::name).toList());
+        assertEquals(List.of("Sodium", "Iris", "Lithium"), found.stream().map(Rivals.Rival::name).toList());
+    }
+
+    /** What they save a large pack needs: taken out for Antimatter, ATM10 did not fit into its memory any more. */
+    @Test
+    void whatSavesMemoryMayStay() {
+        assertEquals(List.of(), Rivals.in(Set.of("ferritecore", "modernfix")));
     }
 
     @Test

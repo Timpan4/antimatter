@@ -125,6 +125,79 @@ class LandServerTest {
         assertTrue(s.any(key) && !s.any(LandKey.of(0, 50, 50)));
     }
 
+    /** Issue 7: flying fast, a player sees a few chunks of a piece long before the server has said what is around them. Made from those alone the piece has a hole, and takes the place of coarser land that has none. */
+    @Test
+    void aPieceIsNotMadeFromAFewChunks(@TempDir Path folder) {
+        LandServer.received(hello(11, "minecraft:overworld"));
+        LandServer.Source server = LandServer.source("minecraft:overworld", folder);
+        LandStore s = new LandStore(new LandFiles(folder), 64);
+        long key = LandKey.of(0, 0, 0), coarse = LandKey.parent(key);
+        assertFalse(server.enough(key, s), "nobody knows anything");
+        long[] seen = new long[256];
+        Arrays.fill(seen, LandColumn.of(LandColumn.GROUND, 70, 70, 0x112233, 0, false));
+        s.seen(0, 0, seen, k -> { });
+        s.lift(k -> { });
+        assertTrue(s.any(key) && s.any(coarse));
+        assertFalse(server.enough(key, s), "one chunk of four");
+        assertFalse(server.enough(coarse, s), "one chunk of sixteen");
+        for (int i = 1; i < 4; i++) s.seen(i & 1, i >> 1, seen, k -> { });
+        assertTrue(server.enough(key, s), "all of it was seen: nobody has to be asked");
+        // The server's word for the coarse one: what it sent before is still right.
+        ByteBuffer b = ByteBuffer.allocate(64).put((byte) 3);
+        LandServer.putVarint(b, 0);
+        b.put((byte) LandKey.level(coarse));
+        LandServer.putSigned(b, LandKey.x(coarse));
+        LandServer.putSigned(b, LandKey.z(coarse));
+        b.putInt(7).put((byte) 4);
+        LandServer.received(Arrays.copyOf(b.array(), b.position()));
+        assertTrue(server.arrive(null, s, null, k -> { }));
+        assertTrue(server.enough(coarse, s));
+    }
+
+    /** The same as a flight: 64 blocks a step, a few chunks are seen on the way, the server answers six pieces in that time. Columns of drawn pieces that nobody knew when they were made are holes in the land. */
+    @Test
+    void aFastFlightLeavesNoHoles(@TempDir Path folder) {
+        assertTrue(holes(folder.resolve("before"), 21, true) > 1000, "made as soon as anything is known: this is what the flight looked like");
+        assertEquals(0, holes(folder.resolve("now"), 22, false));
+    }
+
+    private static long holes(Path folder, long world, boolean atOnce) {
+        LandServer.received(hello(world, "minecraft:overworld"));
+        LandServer.Source server = LandServer.source("minecraft:overworld", folder);
+        LandStore s = new LandStore(new LandFiles(folder), 4096);
+        java.util.Map<Long, Long> made = new java.util.HashMap<>();
+        long[] ground = new long[256], all = new long[LandKey.COLUMNS];
+        Arrays.fill(ground, LandColumn.of(LandColumn.GROUND, 70, 70, 0x112233, 0, false));
+        Arrays.fill(all, LandColumn.of(LandColumn.GROUND, 70, 70, 0x112233, 0, false));
+        long holes = 0;
+        for (int step = 0; step < 120; step++) {
+            int x = step * 64;
+            for (int cz = -2; cz <= 2; cz++) for (int cx = x / 16; cx < x / 16 + 4; cx++) s.seen(cx, cz, ground, k -> { });
+            s.lift(k -> { });
+            LandView.Choice c = LandView.choose(new LandView.Eye(x, 150, 0, 1, 0, 400, 4096, 160, 0), made::containsKey);
+            for (long key : c.draw()) holes += made.get(key);
+            int answers = 0;
+            for (long key : c.missing()) {
+                if (server.answered(key)) continue;
+                if (answers++ == 6) break;
+                s.take(key, all, (a, b) -> false, k -> { }, k -> { });
+                ByteBuffer b = ByteBuffer.allocate(64).put((byte) 3);
+                LandServer.putVarint(b, 0);
+                b.put((byte) LandKey.level(key));
+                LandServer.putSigned(b, LandKey.x(key));
+                LandServer.putSigned(b, LandKey.z(key));
+                b.putInt(7).put((byte) 4);
+                LandServer.received(Arrays.copyOf(b.array(), b.position()));
+                assertTrue(server.arrive(null, s, null, k -> { }));
+            }
+            for (long key : c.missing()) {
+                if (atOnce ? server.answered(key) || s.any(key) : server.enough(key, s)) made.put(key, Arrays.stream(s.known(key)).filter(v -> v == 0).count());
+            }
+        }
+        assertTrue(made.size() > 200, "there is land: " + made.size());
+        return holes;
+    }
+
     private static long at(LandStore s, long key, int x, int z) {
         return s.known(key)[z * LandKey.SIZE + x];
     }

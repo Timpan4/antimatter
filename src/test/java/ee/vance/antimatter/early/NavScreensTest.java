@@ -96,7 +96,7 @@ class NavScreensTest {
         NavVideo video = new NavVideo(nav, rec);
         nav.push(video);
         video.layout(640, 360);
-        // Presets: a heading and three buttons over two rows; then five rows of what everybody knows.
+        // Presets: a heading and four buttons over two rows; then five rows of what everybody knows.
         assertEquals(8 + (rec == null ? 0 : 1), video.list.entries.size());
         assertEquals(List.of("Basic"), video.tabs().stream().filter(b -> !b.active).map(b -> b.label.get()).toList(), "opens on the first page");
         // With GUI Scale on Auto: all of it fits on monitors of 1080 and of 1440 lines.
@@ -111,14 +111,16 @@ class NavScreensTest {
         video.layout(640, 360);
         // The presets come first, over two rows. A click in the upper or the lower half chooses.
         int first = rec == null ? 1 : 2;
-        assertEquals(Goal.FPS, nav.goal(), "a new player");
+        assertEquals(Goal.DEFAULT, nav.goal(), "a new player");
         for (int half = 0; half < 2; half++) {
             var buttons = video.list.entries.get(first + half).children;
-            assertEquals(3, buttons.size());
+            assertEquals(4, buttons.size());
             for (var b : buttons) b.x = b.y = 0;
-            assertTrue(buttons.get(1).click(5, 5, 0));
-            assertEquals(Goal.GRAPHICS, nav.videoEdits.get(Goal.KEY));
+            assertTrue(buttons.get(0).click(5, 5, 0));
+            assertEquals(Goal.FPS, nav.videoEdits.get(Goal.KEY));
             assertTrue(buttons.get(2).click(5, 5, 0));
+            assertEquals(Goal.GRAPHICS, nav.videoEdits.get(Goal.KEY));
+            assertTrue(buttons.get(3).click(5, 5, 0));
             assertEquals(Goal.CUSTOM, nav.videoEdits.get(Goal.KEY));
             assertNull(nav.videoEdits.get(Goal.FROM_KEY), "a click brings back the own settings");
         }
@@ -182,7 +184,7 @@ class NavScreensTest {
         assertEquals(4 + (rec == null ? 0 : 1), video.list.entries.size(), "frame rate, resolution, a heading, render resolution");
         assertNotNull(inList(video, "Render Scale"));
         button(video, "Effects & GUI").press.accept(null);
-        assertEquals(11 + (rec == null ? 0 : 1), video.list.entries.size());
+        assertEquals(12 + (rec == null ? 0 : 1), video.list.entries.size());
         var pair = video.list.entries.get(rec == null ? 4 : 5).children;
         assertEquals(2, pair.size());
         var blur = assertInstanceOf(NavUi.Slider.class, pair.getFirst());
@@ -197,9 +199,9 @@ class NavScreensTest {
         dim.set.accept(1);
         assertEquals("100", nav.videoEdits.get("inventory.dimming"));
         assertFalse(nav.videoEdits.containsKey("inventory.blur"));
-        // GUI: a heading, the look (two switches), the loading screen, which overlay, its place and size as a pair, the two indicators
+        // GUI: a heading, the look (two switches), the loading screen, which overlay, its place and size as a pair, the star in the player list and the two indicators
         var gui = video.list.entries.stream().skip(rec == null ? 5 : 6).toList();
-        assertEquals(List.of(1, 2, 1, 1, 2, 2), gui.stream().map(e -> e.children.size()).toList());
+        assertEquals(List.of(1, 2, 1, 1, 2, 2, 1), gui.stream().map(e -> e.children.size()).toList());
         assertEquals(310, gui.get(2).children.getFirst().w);
         assertEquals("Loading Screen: Antimatter", assertInstanceOf(NavUi.Button.class, gui.get(2).children.getFirst()).label.get());
         assertEquals(310, gui.get(3).children.getFirst().w);
@@ -215,7 +217,7 @@ class NavScreensTest {
         assertEquals(VideoPages.ADVANCED, nav.videoView().tab());
         var advanced = video.list.entries.stream().flatMap(e -> e.children.stream()).toList();
         assertTrue(advanced.stream().anyMatch(w -> w instanceof NavUi.Button b && b.label.get().startsWith("Frame Generation")));
-        assertTrue(advanced.stream().noneMatch(w -> w instanceof NavUi.Button b && b.label.get().startsWith("Fast Rendering")), "nobody knows the graphics here, so it is not known to be faster");
+        assertTrue(advanced.stream().noneMatch(w -> w instanceof NavUi.Button b && b.label.get().startsWith("Shader Upscaling")), "nobody knows the graphics here, so it is not known to be faster");
         // the footer: only Done
         assertEquals(1, video.widgets.stream().filter(w -> w instanceof NavUi.Button && w.y > 300).count());
         for (NavUi.W w : video.widgets) assertFalse(w instanceof NavUi.Button b && b.label.get().startsWith("Defaults"));
@@ -233,7 +235,7 @@ class NavScreensTest {
     @Test
     void earlySwitchesUseTheSameDefaultsAsTheGame() {
         for (var f : ee.vance.antimatter.core.Feature.values()) {
-            if (List.of("frame.generation", "render.scale", "terrain.fogCull", "terrain.leafCull", "terrain.occlusion", "render.entityCull", "terrain.farTerrain", "terrain.distantLand").contains(f.id)) continue;
+            if (List.of("frame.generation", "render.scale", "terrain.fogCull", "terrain.leafCull", "terrain.occlusion", "render.entityCull", "terrain.farTerrain", "terrain.distantLand", "cosmetics.tabStar").contains(f.id)) continue;
             var o = NavVideo.CATALOG.stream().filter(row -> row.key().equals(f.id)).findFirst().orElseThrow();
             assertEquals(Boolean.toString(f.defaultOn), o.initial(), f.id);
         }

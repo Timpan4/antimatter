@@ -2,7 +2,6 @@ package ee.vance.antimatter.animtex;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import ee.vance.antimatter.core.Feature;
-import ee.vance.antimatter.core.ForeignPatches;
 import ee.vance.antimatter.core.Guard;
 import ee.vance.antimatter.core.Log;
 import ee.vance.antimatter.probe.Watch;
@@ -17,7 +16,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -190,6 +188,16 @@ public final class AnimTex {
                 atlasCleared(blocks);
             }
             resetVisibility();
+            // Another mod has its own way of uploading animated pictures (Kerria). One that is held back is missing in its books, and after that every picture is read from the wrong
+            // place, new letters in menus too.
+            // written out in full: the build translates whole names for Fabric, not pieces of them
+            String counted = ee.vance.antimatter.fx.Foreign.touchingAny(java.util.Set.of(), "net.minecraft.client.renderer.texture.SpriteContents$AnimatedTexture",
+                    "net.minecraft.client.renderer.texture.SpriteContents$InterpolationData", "net.minecraft.client.renderer.texture.SpriteContents$Ticker");
+            if (counted == null) counted = ee.vance.antimatter.fx.Foreign.touchingAny(java.util.Set.of("upload", "_upload"), "com.mojang.blaze3d.platform.NativeImage");
+            if (counted != null) {
+                Guard.disable(Feature.ANIM_TEX, "another mod changes how animated textures are uploaded (" + counted + ")");
+                return;
+            }
             List<SpriteState> list = new ArrayList<>();
             for (TextureAtlasSprite sp : animated) {
                 SpriteContents c = sp.contents();
@@ -628,31 +636,12 @@ public final class AnimTex {
         }
     }
 
-    private static boolean blendHookChecked;
-    private static boolean blendCancelSafe = true;
-
-    static boolean blendCancelSafe(List<ForeignPatches.Hit> hits) {
-        return hits.isEmpty();
-    }
-
     /**
      * Before the interpolation loop: true when the blend is skipped because its upload would be
      * held (the same rule as {@link #hold}); the replay blends for the ticker's state, which only ticks change.
      */
     public static boolean holdBlend(SpriteState s, int x, int y, Object interpolation, Object ticker) {
         if (!inCycle || replaying || s == null || !AnimTexGl.canBlend()) {
-            return false;
-        }
-        if (!blendHookChecked) {
-            blendHookChecked = true;
-            var hits = ForeignPatches.hits("net.minecraft.client.renderer.texture.SpriteContents$InterpolationData",
-                    Set.of("uploadInterpolatedFrame"));
-            blendCancelSafe = blendCancelSafe(hits);
-            if (!blendCancelSafe) {
-                Log.info("Animated textures: another mod hooks uploadInterpolatedFrame (" + hits + "), keeping blend return path");
-            }
-        }
-        if (!blendCancelSafe) {
             return false;
         }
         if (!mayHold(s)) {

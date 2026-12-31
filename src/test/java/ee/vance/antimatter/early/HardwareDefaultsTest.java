@@ -50,6 +50,7 @@ class HardwareDefaultsTest {
         assertFalse(choose(INTEGRATED, true, 12, -1, 4*GIB).heapRoom());
         assertEquals(new HardwareDefaults(true, false, false, true), choose(DISCRETE, true, 14, 30*GIB, 4*GIB));
         assertEquals(new HardwareDefaults(true, false, false, true), choose(DISCRETE, true, 4, 30*GIB, 4*GIB));
+        assertEquals(2, workerLimit(2));
         assertEquals(2, workerLimit(4));
         assertEquals(4, workerLimit(6));
         assertEquals(4, workerLimit(14));
@@ -95,6 +96,23 @@ class HardwareDefaultsTest {
         assertFalse(HardwareDefaults.fastOffered(mods));
         jar(mods.resolve("antimatter-shaders-fabric-26.4.1-0.4.4.jar"), HardwareDefaults.FAST_CLASS);
         assertTrue(HardwareDefaults.fastOffered(mods));
+    }
+
+    /** Shaders issue 3: the file for playing without a loader lay in Fabric's folder. */
+    @Test
+    void theAddOnsFileFitsTheWayToPlay(@org.junit.jupiter.api.io.TempDir java.nio.file.Path mods) throws Exception {
+        assertNull(AddOnFile.wrong(mods, 0), "no add-on");
+        var plain = mods.resolve("antimatter-shaders-26.4.1-0.5.0-standalone.jar");
+        jar(plain, "ee/vance/amshaders/AmShaders.class");
+        for (int loader = 0; loader < 3; loader++) assertEquals(plain.getFileName().toString(), AddOnFile.wrong(mods, loader));
+        assertNull(AddOnFile.wrong(mods, -1));
+        jar(mods.resolve("antimatter-shaders-fabric-26.4.1-0.5.0.jar"), "fabric.mod.json");
+        assertNull(AddOnFile.wrong(mods, 0), "the right one lies beside it");
+        java.nio.file.Files.delete(plain);
+        assertEquals("antimatter-shaders-fabric-26.4.1-0.5.0.jar", AddOnFile.wrong(mods, 1));
+        assertEquals("antimatter-shaders-fabric-26.4.1-0.5.0.jar", AddOnFile.wrong(mods, -1));
+        java.nio.file.Files.writeString(mods.resolve("antimatter-shaders-broken.jar"), "not a jar");
+        assertNotNull(AddOnFile.wrong(mods, 1), "another name");
     }
 
     private static void jar(java.nio.file.Path file, String entry) throws java.io.IOException {
