@@ -84,6 +84,7 @@ public final class ClientSetup {
                 Probe.onCamera(e.getYaw(), pos.x, pos.y, pos.z);
             }
         });
+        ee.vance.antimatter.land.LandNet.init(modBus);
         GuiSetup.init(modBus);
         ee.vance.antimatter.gui.Prewarm.init();
         ee.vance.antimatter.replay.ReplayClient.init();

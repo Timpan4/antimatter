@@ -76,6 +76,8 @@ public final class Config {
     /** Distant land: chunks (0: automatic), auto/low/medium/high/ultra, auto/gentle/fast. */
     public static volatile int landDistance;
     public static volatile String landDetail = "auto", landSpeed = "auto", landNear = "auto";
+    /** Servers may send their distant land. Read once, when the channels are registered. */
+    public static boolean landNetwork = true;
     /** The look of Antimatter: on its own screens and Video Settings, and on all others. */
     public static volatile boolean themeSettings = true, themeGame;
     /** Antimatter's picture while the game loads, instead of Minecraft's. */
@@ -189,6 +191,7 @@ public final class Config {
         videoGoalLearned = string("video.goalKnown", "", "Best Graphics: the values this computer came to rest at, by graphics card, window size and refresh rate.");
         landSpeed = string("land.speed", "auto", "Distant Land: how fast it is built. auto, gentle or fast.");
         landNear = string("land.near", "auto", "Distant Land on a server that sends it: auto asks the server for fewer real chunks, never fewer than 12, when this computer stutters with the render distance you chose. full always takes all of them.");
+        landNetwork = !safe && bool("land.network", true, "Distant Land: take the land of servers that send it (channel antimatter:land). Counts from the next start.");
         benchAgreed = Boolean.parseBoolean(string("bench.agreed", "false", "The page about what a benchmark report holds has been read and agreed to."));
         capeOwners = string("cosmetics.capeOwners", "", "Accounts on this computer that have a cape already, as a one-way hash.");
         showCapes = !safe && bool("cosmetics.capes", false, "Look up published Antimatter capes for visible players.");

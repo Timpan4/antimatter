@@ -27,6 +27,7 @@ import net.minecraft.world.level.biome.Biome;
  * biomes, and it is painted like the land of a world of one's own.
  */
 public final class LandServer {
+    public static final String CHANNEL = "antimatter:land";
     private static final int VERSION = 2, HELLO = 1, NAMES = 2, PIECES = 3, NEAR = 4, WANT = 2, STOP = 3, COLUMNS = 1, GRID = 2, SAME = 4;
     private static final int N = LandKey.SIZE, MOST_WANTED = 1024, LARGEST = 1 << 18;
     private static final long SILENCE = 20_000_000_000L, AGAIN = 4_000_000_000L;
@@ -60,6 +61,11 @@ public final class LandServer {
         this.id = id;
         this.range = range;
         this.dimensions = dimensions;
+    }
+
+    /** A server has named channels it listens to. */
+    public static void offered(byte[] channels) {
+        if (new String(channels, StandardCharsets.UTF_8).contains(CHANNEL)) offered = true;
     }
 
     /** The network's thread. Whatever a server sends, this never throws. */

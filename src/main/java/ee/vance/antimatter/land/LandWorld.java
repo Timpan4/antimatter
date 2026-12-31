@@ -313,7 +313,7 @@ final class LandWorld {
 
     /** To the server, on the land's own channel. */
     static void send(byte[] payload) {
-        // Minecraft 1.21.1 has no such server yet.
+        LandNet.send(payload);
     }
 
     // ---- the look of blocks
