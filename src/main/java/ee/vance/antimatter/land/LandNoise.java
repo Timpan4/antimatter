@@ -1,0 +1,82 @@
+package ee.vance.antimatter.land;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
+import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.densityfunction.op.FindTopSurfaceFunction;
+
+/** Asks the world's own formulas for single places (Minecraft 26.4.1, whose samplers remember the parts without a height themselves). */
+final class LandNoise implements LandGround {
+    private final DensitySampler.Bound solid, shape;
+    private final boolean rough;
+    private final NoiseBiomeResolver biomes;
+    private final int low, high, sea;
+    private final Map<Holder<Biome>, String> names = new IdentityHashMap<>();
+    private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+    LandNoise(NoiseBasedChunkGenerator generator, RandomState random) {
+        SamplerContext memory = SamplerContext.builder().enableCaches().build();
+        solid = random.samplersWithContext(memory).get(generator.generatorSettings().value().noiseRouter().finalDensity());
+        biomes = generator.getBiomeSource().createResolver(random.createClimateSampler(memory));
+        low = generator.getMinY();
+        high = low + generator.getGenDepth();
+        sea = generator.getSeaLevel();
+        DensityFunction f = shape(generator.generatorSettings().value().noiseRouter().chunkSurfaceLevel());
+        shape = f == null ? null : random.samplersWithContext(memory).get(f);
+        rough = shape != null && LandGround.agree(this, this::shape, low, high);
+    }
+
+    /** The formula for the rough shape of the surface, which the game itself only uses in large steps. Null: this world has none. */
+    private static DensityFunction shape(DensityFunction level) {
+        DensityFunction[] found = {null};
+        new DfRewriteRule() {
+            @Override
+            public DensityFunction rewrite(DensityFunction f) {
+                if (found[0] != null) return f;
+                DensityFunction g = INLINE_REFERENCE.rewrite(f);
+                if (g instanceof FindTopSurfaceFunction t) found[0] = t.density();
+                else g.rewriteChildren(this);
+                return f;
+            }
+        }.rewrite(level);
+        return found[0];
+    }
+
+    @Override
+    public int rough(int x, int z, int near) {
+        return rough ? LandSeed.surface(this::shape, x, z, low, high, near) : height(x, z, near);
+    }
+
+    /** The surface of the rough formula lies where the game would add its bumps and caves to nothing: that much is taken off in it. */
+    private double shape(int x, int y, int z) {
+        return shape.sampleValue(x, y, z) + 1.09375;
+    }
+
+    @Override
+    public int height(int x, int z, int near) {
+        return LandSeed.surface(solid::sampleValue, x, z, low, high, near);
+    }
+
+    @Override
+    public Climate climate(int x, int y, int z) {
+        Holder<Biome> holder = biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2);
+        Biome b = holder.value();
+        String name = names.computeIfAbsent(holder, LandWorld::name);
+        boolean cold = b.hasPrecipitation() && b.coldEnoughToSnow(pos.set(x, y, z), sea);
+        return new Climate(name, LandPaint.guess(name, b.getBaseTemperature(), b.getGrassColor(x, z)), b.getWaterColor(), cold, cold);
+    }
+
+    @Override
+    public int sea() {
+        return sea;
+    }
+}
