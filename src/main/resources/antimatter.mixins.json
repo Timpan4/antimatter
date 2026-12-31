@@ -189,6 +189,8 @@
     "animtex.ModelBlockRendererAnimMixin",
     "animtex.FaceBakeryAnimMixin",
     "animtex.ItemModelGeneratorAnimMixin",
+    "animtex.ModelBakerAnimMixin",
+    "animtex.SpriteFinderAnimMixin",
     "particle.BufferBuilderParticleAccess",
     "particle.SingleQuadParticleFastMixin",
     "sectionpick.FrustumPickAccess",

@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>Vanilla uploads every animated sprite of the block atlas (water, lava, fire, portal, sea lantern, magma, kelp,
  * sculk, command blocks and every modded animation) on every frame change, 20 times a second, whether anything
  * shows it or not; interpolated sprites upload every tick. Here the animation itself always advances exactly as in
- * vanilla (same ticker, same timing), only the GL upload is held back for a sprite no visible section needs, and the
+ * vanilla (same timing, see {@link SpriteTickers} for the tickers), only the GL upload is held back for a sprite no visible section needs, and the
  * newest held-back upload is replayed before the sprite is next drawn. The texture a draw samples is therefore always
  * the one vanilla would show.
  *
@@ -37,7 +37,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * not compile, as with a replaced terrain renderer) stops all skipping for two ticks.
  */
 public final class AnimTex {
-    private static final ThreadLocal<Collector> COLLECTOR = ThreadLocal.withInitial(Collector::new);
+    static final ThreadLocal<Collector> COLLECTOR = ThreadLocal.withInitial(Collector::new);
     private static final boolean MENU = Feature.MENU_ANIMATIONS.on();
     private static boolean menuCycle;
     private static boolean menuDebt;
@@ -68,6 +68,8 @@ public final class AnimTex {
         private SpriteState[] items = new SpriteState[8];
         private int n;
         private int baking;
+        private int models;
+        private int indexing;
         private boolean active;
         private SpriteState[] completed;
 
@@ -151,12 +153,23 @@ public final class AnimTex {
         COLLECTOR.get().baking += begin ? 1 : -1;
     }
 
+    /** A whole model is baked between these (any thread): the reads of known quad builders are not draws either. */
+    public static void model(boolean begin) {
+        COLLECTOR.get().models += begin ? 1 : -1;
+    }
+
+    /** Between these somebody reads the UVs of all sprites to look them up later (any thread, also within a section's compile). */
+    public static void indexing(boolean begin) {
+        COLLECTOR.get().indexing += begin ? 1 : -1;
+    }
+
     /** Old quads may outlive their atlas. Drop debt before the images and tickers they refer to are closed. */
     public static void atlasCleared(TextureAtlas atlas) {
         if (atlas == blocks) {
             for (SpriteState old : states) {
                 old.retire();
             }
+            SpriteTickers.clear();
             states = List.of();
             blocks = null;
             menuDebt = false;
@@ -203,6 +216,9 @@ public final class AnimTex {
 
     static void touched(SpriteState s) {
         Collector c = COLLECTOR.get();
+        if (c.indexing > 0) {
+            return;
+        }
         if (c.active) {
             c.add(s);
             return;
@@ -214,6 +230,9 @@ public final class AnimTex {
             // written into the frame's own buffers: drawn this frame; replay an owed upload before that draw
             s.lastUsedTick = tick;
             catchUp(s);
+            return;
+        }
+        if (c.models > 0 && ModelReads.provisional()) {
             return;
         }
         s.sticky = true;
@@ -351,6 +370,7 @@ public final class AnimTex {
     /** Updated after the new sprite array or mesh is visible, including on worker threads. */
     private static final AtomicLong CHANGES = new AtomicLong();
     private static final VisibleSprites VISIBLE = new VisibleSprites();
+    private static final SecondTick SECOND = new SecondTick();
     private static int walkedTick;
     public static long quickWalks;
 
@@ -360,6 +380,7 @@ public final class AnimTex {
 
     private static void resetVisibility() {
         VISIBLE.clear();
+        SECOND.reset();
         markedPass = pass - 1;
         lastMarkedTick = tick - 2;
     }
@@ -499,10 +520,34 @@ public final class AnimTex {
             counting = Watch.on();
             menuCycle = MENU && Minecraft.getInstance().level == null;
             knownTerrain = !menuCycle && tick - lastUnknownTick >= 2 && tick - lastMarkedTick < 2;
+            SECOND.begin(tick, pass, CHANGES.get(), knownTerrain, !menuCycle && markedPass == pass
+                    && tick - lastMarkedTick == (knownTerrain ? 1 : 2) && tick - lastUnknownTick >= 2);
             inCycle = true;
         } else {
             inCycle = false;
         }
+    }
+
+    /** Right after {@link #cycle} has begun a tick: the tickers it is about to run. */
+    public static void tickers(TextureAtlas atlas, List<TextureAtlasSprite.Ticker> tickers) {
+        if (atlas == blocks) {
+            SpriteTickers.begin(tickers, tick);
+        }
+    }
+
+    /** One of them is up: true when it is left alone, because nobody sees its sprite. */
+    public static boolean skipTicker(TextureAtlasSprite.Ticker ticker) {
+        return inCycle && SpriteTickers.skip(ticker, tick);
+    }
+
+    /** Whether the upload of a sprite in this tick may wait. */
+    private static boolean mayHold(SpriteState s) {
+        return Feature.ANIM_TEX.on() && s.mayHold(SECOND.ageTick(tick), knownTerrain || SECOND.repeat, menuCycle);
+    }
+
+    /** In a world, and nothing drawn needs the sprite. Menus keep their tickers running: few sprites, and no frame marks them. */
+    static boolean unseen(SpriteState s) {
+        return !menuCycle && mayHold(s);
     }
 
     /** {@code SpriteContents.upload} HEAD: true when this upload is held back (recorded, replayed before the next draw). */
@@ -511,7 +556,7 @@ public final class AnimTex {
             return false;
         }
         s.blendOwed = false; // this upload is newer than any skipped blend
-        if (!Feature.ANIM_TEX.on() || !s.mayHold(tick, knownTerrain, menuCycle)) {
+        if (!mayHold(s)) {
             if (counting) {
                 uploadsDone++;
             }
@@ -548,6 +593,10 @@ public final class AnimTex {
     }
 
     private static void replayBound(SpriteState s) {
+        if (!SpriteTickers.current(s, tick)) {
+            s.dirty = false; // its ticker runs again and uploads the next picture
+            return;
+        }
         // A mod can read a sprite while the atlas is ticking. That replay must pass through both hold hooks.
         boolean outer = replaying;
         replaying = true;
@@ -571,7 +620,7 @@ public final class AnimTex {
         if (!inCycle || replaying || s == null || !AnimTexGl.canBlend()) {
             return false;
         }
-        if (!Feature.ANIM_TEX.on() || !s.mayHold(tick, knownTerrain, menuCycle)) {
+        if (!mayHold(s)) {
             return false; // blended and uploaded as vanilla does (hold() sees the upload and lets it through)
         }
         s.dirty = true;
@@ -601,7 +650,7 @@ public final class AnimTex {
     public static String stats() {
         long sticky = states.stream().filter(s -> s.sticky).count();
         long idle = states.stream().filter(s -> s.dirty).count();
-        return String.format(Locale.ROOT, "animated textures %s: %d sprites, %d animate always (used outside terrain), %d idle now; uploads done %d, held %d, replayed %d, blends skipped %d, frames without terrain info %d, distinct visible sprites %d, ticks reusing sprites %d, menu holds %d",
-                Feature.ANIM_TEX.on() ? "on" : "off", states.size(), sticky, idle, uploadsDone, uploadsHeld, catchUps, blendsSkipped, unknownFrames, VISIBLE.sprites.size(), quickWalks, menuHolds);
+        return String.format(Locale.ROOT, "animated textures %s: %d sprites, %d animate always (used outside terrain), %d idle now; uploads done %d, held %d, replayed %d, blends skipped %d, tickers skipped %d (moved on %d), frames without terrain info %d, distinct visible sprites %d, ticks reusing sprites %d, menu holds %d",
+                Feature.ANIM_TEX.on() ? "on" : "off", states.size(), sticky, idle, uploadsDone, uploadsHeld, catchUps, blendsSkipped, SpriteTickers.skipped, SpriteTickers.moved, unknownFrames, VISIBLE.sprites.size(), quickWalks, menuHolds);
     }
 }

@@ -25,6 +25,8 @@ public final class SpriteState {
     boolean blendOwed;
     Object interpolation;
     Object ticker;
+    /** Its ticker, when that may be left alone while nobody sees the sprite. */
+    SpriteTickers.Entry entry;
 
     SpriteState(SpriteContents contents, int tick) {
         this.contents = contents;
@@ -42,6 +44,7 @@ public final class SpriteState {
         images = null;
         interpolation = null;
         ticker = null;
+        entry = null;
     }
 
     /** Any read of the sprite's UVs or its quads' vertex data, on any thread. */

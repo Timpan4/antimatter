@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,6 +21,8 @@ import java.util.List;
 public abstract class TextureAtlasAnimMixin {
     @Unique
     private List<TextureAtlasSprite> antimatter$animated;
+    @Shadow
+    private List<TextureAtlasSprite.Ticker> animatedTextures;
 
     @WrapOperation(method = "upload", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;createTicker()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite$Ticker;"))
     private TextureAtlasSprite.Ticker antimatter$animatedSprite(TextureAtlasSprite sprite, Operation<TextureAtlasSprite.Ticker> original) {
@@ -48,6 +51,15 @@ public abstract class TextureAtlasAnimMixin {
     @Inject(method = "cycleAnimationFrames", at = @At("HEAD"))
     private void antimatter$cycleBegin(CallbackInfo ci) {
         AnimTex.cycle((TextureAtlas) (Object) this, true);
+        AnimTex.tickers((TextureAtlas) (Object) this, animatedTextures);
+    }
+
+    // require = 0: optional by design. Without it every ticker runs, and only the uploads are held back.
+    @WrapOperation(method = "cycleAnimationFrames", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/TextureAtlasSprite$Ticker;tickAndUpload()V"), require = 0)
+    private void antimatter$tick(TextureAtlasSprite.Ticker ticker, Operation<Void> original) {
+        if (!AnimTex.skipTicker(ticker)) {
+            original.call(ticker);
+        }
     }
 
     @Inject(method = "cycleAnimationFrames", at = @At("RETURN"))
