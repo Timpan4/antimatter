@@ -1,5 +1,6 @@
 package ee.vance.antimatter.animtex;
 
+import ee.vance.antimatter.core.ForeignPatches;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
@@ -10,12 +11,22 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.spongepowered.asm.mixin.injection.Inject;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Equal consecutive animation indices perform no upload. Deferral must not replace a real frame in that case. */
 class InterpolationHookTest {
+    @Test
+    void blendCancelStepsAsideForForeignUploadHooks() {
+        assertTrue(AnimTex.blendCancelSafe(List.of()));
+        var kerria = new ForeignPatches.Hit("me.decce.kerria.mixins.InterpolationDataMixin",
+                "kerria$upload", "(IILnet/minecraft/client/renderer/texture/SpriteContents$Ticker;)V",
+                "Inject", "HEAD", "", false);
+        assertFalse(AnimTex.blendCancelSafe(List.of(kerria)));
+    }
+
     @Test
     void blendHookIsInsideTheFrameChangeGuard() throws Exception {
         var mixin = Class.forName("ee.vance.antimatter.mixin.animtex.InterpolationDataAnimMixin", false, getClass().getClassLoader());
