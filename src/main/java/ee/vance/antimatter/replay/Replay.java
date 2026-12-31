@@ -166,7 +166,7 @@ public final class Replay {
                 want = false;
             }
             Minecraft mc = Minecraft.getInstance();
-            if (want != wasActive || mc.level != level) {
+            if (LightGate.changed() || want != wasActive || mc.level != level) {
                 clearAll();
                 level = mc.level;
             }
