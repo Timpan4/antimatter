@@ -93,9 +93,14 @@ public final class LandPace {
         this.less = less;
     }
 
+    /** The player has chosen both, so what the land costs decides nothing. */
+    private boolean fixed() {
+        return wishRange > 0 && wishPixels > 0;
+    }
+
     /** Whether the land is to be drawn twice in this frame, to measure it (LandCost). */
     public boolean twice() {
-        return cost.twice();
+        return !fixed() && cost.twice();
     }
 
     /** What the land costs on the graphics card, in nanoseconds a frame. */
@@ -117,7 +122,8 @@ public final class LandPace {
         }
         making(now, frame, missing);
         mean += (frame - mean) / (mean == 0 ? 1 : 64);
-        if (cost.frame(now, frame)) drawing(now, (long) mean, (long) cost.cost() + spent, missing);
+        // A measurement without its second drawing would say that land costs nothing.
+        if (cost.frame(now, fixed() ? 0 : frame)) drawing(now, (long) mean, (long) cost.cost() + spent, missing);
     }
 
     /** Who chooses High or Ultra wants to see it. Within the usual allowance the land would only get shorter for it, down to a thousand blocks. */
