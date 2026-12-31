@@ -1,7 +1,15 @@
 name: Bug report
-description: Something broke, crashed, runs badly or looks wrong. For both Antimatter and Antimatter Shaders.
+description: Something in Antimatter broke, crashed, runs badly or looks wrong.
 labels: ["bug"]
 body:
+  - type: checkboxes
+    id: shader_issue
+    attributes:
+      label: Do you believe this is a shader issue?
+      description: Turn shaders off with K and try again. If it only happens with shaders on, please report it at [Antimatter Shaders](https://github.com/vancevoj/antimatter-shaders/issues/new/choose) instead.
+      options:
+        - label: "No. It also happens with shaders off, or I do not use shaders."
+        - label: "Yes, I believe it is a shader issue."
   - type: dropdown
     id: kind
     attributes:
@@ -33,60 +41,39 @@ body:
 
   - type: markdown
     attributes:
-      value: "## Shaders"
+      value: |
+        ## Your setup
+        You can find the versions under **Mods** in the main menu, or in the names of the files.
   - type: dropdown
-    id: shaders
+    id: minecraft
     attributes:
-      label: Is Antimatter Shaders installed?
+      label: Minecraft version
       options:
-        - "No, only Antimatter"
-        - "Yes, and a shader pack was on when it happened"
-        - "Yes, but shaders were off when it happened"
-        - "I use the Antimatter Benchmark"
+        - "26.4.1"
+        - "1.21.1"
     validations:
       required: true
   - type: dropdown
-    id: shaders_off
+    id: loader
     attributes:
-      label: Does it still happen with shaders turned off?
-      description: Press K in a world to turn shaders off.
+      label: Mod loader
       options:
-        - "I do not have Antimatter Shaders"
-        - "No, it only happens with shaders on"
-        - "Yes, it happens with shaders on and off"
-        - "I could not test it"
+        - "NeoForge"
+        - "Fabric"
+        - "None (standalone)"
     validations:
       required: true
   - type: input
-    id: pack
+    id: loader_version
     attributes:
-      label: Shader pack
-      description: Only if you use one. The full name and version, and any pack options you changed.
-      placeholder: Sildur's Vibrant Shaders v2.03 Medium, default options
-
-  - type: markdown
-    attributes:
-      value: |
-        ## Your setup
-        You can find the versions under **Mods** in the main menu.
+      label: Mod loader version
+      description: Leave it empty if you use none.
+      placeholder: NeoForge 21.1.266 or Fabric Loader 0.20.1
   - type: input
     id: version
     attributes:
       label: Antimatter version
-      placeholder: 0.4.1
-    validations:
-      required: true
-  - type: input
-    id: shaders_version
-    attributes:
-      label: Antimatter Shaders version
-      description: Only if it is installed.
-      placeholder: 0.3.1
-  - type: input
-    id: neoforge
-    attributes:
-      label: NeoForge version
-      placeholder: 21.1.266
+      placeholder: 0.6.2
     validations:
       required: true
   - type: input
@@ -107,7 +94,7 @@ body:
     id: alone
     attributes:
       label: Does it still happen without your other mods?
-      description: Try it with only Antimatter, and Antimatter Shaders if you use it.
+      description: Try it with only Antimatter.
       options:
         - "I have no other mods"
         - "Yes, it still happens"
@@ -130,4 +117,4 @@ body:
     id: screenshots
     attributes:
       label: Screenshots or video
-      description: Very helpful if something looks wrong. One with shaders on and one with shaders off is best.
+      description: Very helpful if something looks wrong.

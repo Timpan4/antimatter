@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Shader issue
+    url: https://github.com/vancevoj/antimatter-shaders/issues/new/choose
+    about: It only happens with a shader pack on. These go to Antimatter Shaders.
   - name: Questions and help
     url: https://discord.gg/PTPBSCHBfZ
     about: Ask in the Discord.

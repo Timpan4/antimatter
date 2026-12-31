@@ -6,23 +6,32 @@
 
 # Antimatter
 
-The fastest way to play Minecraft. Higher frame rates, low latency and quicker loading. Antimatter fundamentally rethinks how graphics are displayed on Minecraft. On first start Antimatter picks video settings for your device, and Auto render scale and shadow quality help integrated graphics. You can change all of them in Video Settings.
-
-This repository is for **changelogs and issue reports**. Downloads are only on the website. The source code of the mod is not currently public, although this may change in the near future.
-
-Running a Calcite server? The source of the server plugin is at [vancevoj/antimatter-server](https://github.com/vancevoj/antimatter-server).
+The fastest way to play Minecraft. Higher frame rates, low latency and quicker loading. Antimatter fundamentally rethinks how graphics are displayed on Minecraft. On first start Antimatter picks video settings for your device, and you can change all of them in Video Settings.
 
 ## Download
 
 Get the files from https://antimatter.rip/downloads
 
+## Source code
+
+Every Minecraft version and mod loader has a branch of its own that builds by itself. The README of each branch says how to build it and where things are.
+
+| Branch | Minecraft | Mod loader | Version |
+|---|---|---|---|
+| [`26.4.1-neoforge`](../../tree/26.4.1-neoforge) | 26.4.1 | NeoForge | 0.6.2 |
+| [`26.4.1-fabric`](../../tree/26.4.1-fabric) | 26.4.1 | Fabric | 0.6.2 |
+| [`26.4.1-standalone`](../../tree/26.4.1-standalone) | 26.4.1 | none, a double-click installer | 0.6.2 |
+| [`1.21.1-neoforge`](../../tree/1.21.1-neoforge) | 1.21.1 | NeoForge | 0.6.2 |
+| [`1.21.1-fabric`](../../tree/1.21.1-fabric) | 1.21.1 | Fabric | 0.6.2 |
+| [`1.21.1-standalone`](../../tree/1.21.1-standalone) | 1.21.1 | none, a double-click installer | 0.6.2 |
+
+What changed from version to version is in the [changelog](CHANGELOG.md).
+
+The shader add-on is at [vancevoj/antimatter-shaders](https://github.com/vancevoj/antimatter-shaders), the plugin for Calcite servers at [vancevoj/antimatter-server](https://github.com/vancevoj/antimatter-server).
+
 ## Compatibility
 
-Antimatter does the same jobs as Sodium, Lithium, FerriteCore, ModernFix and a few others, so those are blocked. Most other mods should work. If something breaks, please create an issue report.
-
-## Writing shader packs
-
-[Antimatter Shaders](https://github.com/vancevoj/antimatter-shaders) runs packs made for OptiFine and Iris. [Writing shader packs for Antimatter](docs/SHADERS.md) explains how to make one, with two example packs.
+Antimatter does the same jobs as Sodium, Lithium, FerriteCore, ModernFix and a few others. The game starts with them, but they slow Antimatter down, so remove them for full speed. Most other mods should work. If something breaks, please create an [issue report](https://github.com/vancevoj/antimatter/issues/new/choose).
 
 ## License
 
