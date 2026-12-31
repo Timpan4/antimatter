@@ -16,6 +16,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * The land of one dimension on disk, so no piece is computed twice. A file holds 16 by 16 pieces of one level. Files are
@@ -35,13 +36,17 @@ public final class LandFiles {
         final byte[][] pieces = new byte[SIDE * SIDE][];
         final long[] marked = new long[SIDE * SIDE / 64];
         boolean changed;
+        /** Its newest pieces are on their way to the disk: until they are there, nobody may read the file. */
+        boolean storing;
     }
 
     /** Null: nothing is kept (a replay has no world of its own). */
     private final Path folder;
     /** The least recently used one goes first. Only touched under this object's lock, which is never held while computing. */
     private final LinkedHashMap<Long, Region> open = new LinkedHashMap<>(64, .75f, true);
-    private boolean broken;
+    private volatile boolean broken;
+    /** Whoever writes files. Taken before this object's lock, never while holding it. */
+    private final ReentrantLock writer = new ReentrantLock();
     /** What was not seen can be computed again. */
     private final boolean seeded;
 
@@ -86,22 +91,64 @@ public final class LandFiles {
             r.pieces[index(key)] = packed;
             r.marked[index(key) >> 6] |= 1L << index(key);
             r.changed = true;
+            if (open.size() <= OPEN || folder == null || broken) return;
+        }
+        // Nearly all open files have changed since the last save: the ones used longest ago are written now, to make room.
+        // Whoever is writing already makes room too.
+        if (!writer.tryLock()) return;
+        try {
+            store(false);
+        } finally {
+            writer.unlock();
         }
     }
 
     /** Writes what has changed. Called by a worker now and then, and at the end. */
     public void save() {
-        record Copy(long name, byte[][] pieces, long[] marked) {
+        writer.lock();
+        try {
+            store(true);
+        } finally {
+            writer.unlock();
+        }
+    }
+
+    /** @param all or only as many as are open beyond the limit, the least recently used first */
+    private void store(boolean all) {
+        record Copy(long name, Region region, byte[][] pieces, long[] marked) {
         }
         List<Copy> todo = new ArrayList<>();
         synchronized (this) {
+            int most = all ? Integer.MAX_VALUE : open.size() - OPEN;
             for (Map.Entry<Long, Region> e : open.entrySet()) {
-                if (!e.getValue().changed) continue;
-                e.getValue().changed = false;
-                todo.add(new Copy(e.getKey(), e.getValue().pieces.clone(), e.getValue().marked.clone()));
+                if (todo.size() >= most) break;
+                Region r = e.getValue();
+                if (!r.changed) continue;
+                r.changed = false;
+                r.storing = true;
+                todo.add(new Copy(e.getKey(), r, r.pieces.clone(), r.marked.clone()));
             }
         }
-        for (Copy c : todo) store(c.name, c.pieces, c.marked);
+        for (Copy c : todo) {
+            try {
+                store(c.name, c.pieces, c.marked);
+            } finally {
+                synchronized (this) {
+                    c.region.storing = false;
+                }
+            }
+        }
+        synchronized (this) {
+            shrink(null);
+        }
+    }
+
+    /** Closes files beyond the limit. Never one with something that is not on disk yet, and never {@code used}: its caller is about to write to it. */
+    private void shrink(Region used) {
+        for (Iterator<Region> it = open.values().iterator(); open.size() > OPEN && it.hasNext(); ) {
+            Region r = it.next();
+            if (r != used && !r.changed && !r.storing) it.remove();
+        }
     }
 
     /** Keeps the folder below a size: files nobody has changed for the longest time go first, their land is made anew when needed. */
@@ -135,9 +182,7 @@ public final class LandFiles {
         if (r != null) return r;
         r = load(name);
         open.put(name, r);
-        for (Iterator<Map.Entry<Long, Region>> it = open.entrySet().iterator(); open.size() > OPEN && it.hasNext(); ) {
-            if (!it.next().getValue().changed) it.remove(); // a changed one stays until it is saved
-        }
+        shrink(r);
         return r;
     }
 
