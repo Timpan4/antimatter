@@ -311,11 +311,6 @@ final class LandWorld {
         return new LandGround.Climate(name, LandPaint.guess(name, b.getBaseTemperature(), b.getGrassColor(x, z)), b.getWaterColor(), cold, cold);
     }
 
-    /** To the server, on the land's own channel. */
-    static void send(byte[] payload) {
-        LandNet.send(payload);
-    }
-
     // ---- the look of blocks
 
     /** Any thread. Null when nobody has asked for this block yet: the render thread finds it out in one of the next frames. */

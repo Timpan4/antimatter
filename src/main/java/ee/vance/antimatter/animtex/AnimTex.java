@@ -178,7 +178,7 @@ public final class AnimTex {
     }
 
     /** {@code TextureAtlas.upload} RETURN: the states of the block atlas's animated sprites go live. */
-    public static void atlasUploaded(TextureAtlas atlas, java.util.Collection<TextureAtlasSprite> animated) {
+    public static void atlasUploaded(TextureAtlas atlas, java.util.Collection<TextureAtlasSprite> animated, List<TextureAtlasSprite.Ticker> tickers) {
         if (!TextureAtlas.LOCATION_BLOCKS.equals(atlas.location())) {
             return;
         }
@@ -205,6 +205,7 @@ public final class AnimTex {
             }
             blocks = atlas;
             states = List.copyOf(list);
+            SpriteTickers.load(tickers, tick);
             Log.info("Animated textures: " + states.size() + " animated sprites in the block atlas tracked, "
                     + states.stream().filter(x -> x.sticky).count() + " already used outside terrain during loading");
         } catch (Throwable t) {
@@ -213,6 +214,27 @@ public final class AnimTex {
     }
 
     // ---- uses ----
+
+    private static final StackWalker STACK = StackWalker.getInstance();
+
+    // These builders emit tracked quads. Other readers may cache UVs outside the renderer.
+    static boolean buildsQuads(String owner, String method) {
+        return switch (owner) {
+            case "net.neoforged.neoforge.client.model.obj.ObjModel" -> method.equals("makeQuad");
+            case "net.neoforged.neoforge.client.model.DynamicFluidContainerModel",
+                 "net.neoforged.neoforge.client.model.ItemLayerModel",
+                 "blusunrize.immersiveengineering.client.models.PotionBucketModel" -> method.equals("bake");
+            case "appeng.parts.automation.PlaneBakedModel" -> method.equals("<init>");
+            default -> false;
+        };
+    }
+
+    /** Only asked before a sprite is given up for good, so the walk is rare. */
+    private static boolean provisional() {
+        return STACK.walk(frames -> frames.limit(16)
+                .takeWhile(f -> !f.getMethodName().equals("bakeUncached"))
+                .anyMatch(f -> buildsQuads(f.getClassName(), f.getMethodName())));
+    }
 
     static void touched(SpriteState s) {
         Collector c = COLLECTOR.get();
@@ -232,7 +254,7 @@ public final class AnimTex {
             catchUp(s);
             return;
         }
-        if (c.models > 0 && ModelReads.provisional()) {
+        if (c.models > 0 && provisional()) {
             return;
         }
         s.sticky = true;
@@ -370,7 +392,7 @@ public final class AnimTex {
     /** Updated after the new sprite array or mesh is visible, including on worker threads. */
     private static final AtomicLong CHANGES = new AtomicLong();
     private static final VisibleSprites VISIBLE = new VisibleSprites();
-    private static final SecondTick SECOND = new SecondTick();
+    private static int visibilityTick;
     private static int walkedTick;
     public static long quickWalks;
 
@@ -380,7 +402,6 @@ public final class AnimTex {
 
     private static void resetVisibility() {
         VISIBLE.clear();
-        SECOND.reset();
         markedPass = pass - 1;
         lastMarkedTick = tick - 2;
     }
@@ -519,30 +540,23 @@ public final class AnimTex {
             tick++;
             counting = Watch.on();
             menuCycle = MENU && Minecraft.getInstance().level == null;
-            knownTerrain = !menuCycle && tick - lastUnknownTick >= 2 && tick - lastMarkedTick < 2;
-            SECOND.begin(tick, pass, CHANGES.get(), knownTerrain, !menuCycle && markedPass == pass
-                    && tick - lastMarkedTick == (knownTerrain ? 1 : 2) && tick - lastUnknownTick >= 2);
+            boolean tracked = !menuCycle && tick - lastUnknownTick >= 2;
+            visibilityTick = VISIBLE.ageTick(tick, tick - lastMarkedTick, tracked && markedPass == pass, CHANGES.get());
+            knownTerrain = tracked && visibilityTick - lastMarkedTick < 2;
             inCycle = true;
         } else {
             inCycle = false;
         }
     }
 
-    /** Right after {@link #cycle} has begun a tick: the tickers it is about to run. */
-    public static void tickers(TextureAtlas atlas, List<TextureAtlasSprite.Ticker> tickers) {
-        if (atlas == blocks) {
-            SpriteTickers.begin(tickers, tick);
-        }
-    }
-
-    /** One of them is up: true when it is left alone, because nobody sees its sprite. */
+    /** A hidden ticker or one already advanced by a read this tick. */
     public static boolean skipTicker(TextureAtlasSprite.Ticker ticker) {
         return inCycle && SpriteTickers.skip(ticker, tick);
     }
 
     /** Whether the upload of a sprite in this tick may wait. */
     private static boolean mayHold(SpriteState s) {
-        return Feature.ANIM_TEX.on() && s.mayHold(SECOND.ageTick(tick), knownTerrain || SECOND.repeat, menuCycle);
+        return Feature.ANIM_TEX.on() && s.mayHold(visibilityTick, knownTerrain, menuCycle);
     }
 
     /** In a world, and nothing drawn needs the sprite. Menus keep their tickers running: few sprites, and no frame marks them. */
@@ -593,7 +607,7 @@ public final class AnimTex {
     }
 
     private static void replayBound(SpriteState s) {
-        if (!SpriteTickers.current(s, tick)) {
+        if (s.entry != null && !s.entry.catchUp(tick)) {
             s.dirty = false; // its ticker runs again and uploads the next picture
             return;
         }

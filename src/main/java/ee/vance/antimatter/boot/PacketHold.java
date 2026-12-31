@@ -3,34 +3,29 @@ package ee.vance.antimatter.boot;
 import java.util.ArrayDeque;
 import java.util.function.Consumer;
 
-/**
- * Keeps packets back while the game thread waits inside a login. The wait has to run the game's tasks, because the background load
- * finishes through them, but a packet of the play phase that runs before there is a player ends the connection.
- *
- * <p>Tasks are marked where the network's threads hand them over. A marked one that comes up during the wait is put aside, and all of
- * them run in their old order, before any later one, once the login is over. Everything except {@link #mark} belongs to the game thread.
- */
+/** Only the game thread touches the queue. Netty wraps tasks before handing them over. */
 final class PacketHold {
     private final ArrayDeque<Runnable> kept = new ArrayDeque<>();
     /** Puts a task at the end of the game's queue. Never runs it at once. */
     private final Consumer<Runnable> queue;
-    private int holding;
+    private volatile int holding;
 
     PacketHold(Consumer<Runnable> queue) {
         this.queue = queue;
     }
 
-    /** Any thread. */
+    boolean holding() {
+        return holding > 0;
+    }
+
     Runnable mark(Runnable packet) {
         return () -> {
-            if (holding > 0) {
-                kept.add(packet);
-            } else if (kept.isEmpty()) {
+            if (!holding() && kept.isEmpty()) {
                 packet.run();
-            } else {
-                kept.add(packet);
-                drain();
+                return;
             }
+            kept.add(packet);
+            if (!holding()) drain();
         };
     }
 
@@ -39,10 +34,9 @@ final class PacketHold {
     }
 
     void release() {
-        // Not now: the login that waited is still running.
-        if (--holding == 0 && !kept.isEmpty()) {
-            queue.accept(this::drain);
-        }
+        // Publish the queued drain before Netty can submit unwrapped tasks.
+        if (holding == 1 && !kept.isEmpty()) queue.accept(this::drain);
+        holding--;
     }
 
     private void drain() {

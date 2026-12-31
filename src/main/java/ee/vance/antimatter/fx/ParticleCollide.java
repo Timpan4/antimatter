@@ -2,9 +2,11 @@ package ee.vance.antimatter.fx;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import ee.vance.antimatter.core.Feature;
+import ee.vance.antimatter.core.ForeignPatches;
 import ee.vance.antimatter.core.Guard;
 import ee.vance.antimatter.core.Log;
 import ee.vance.antimatter.mixin.particlecollide.EntityCollideInvoker;
+import ee.vance.antimatter.sim.PhaseGate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
@@ -261,9 +263,13 @@ public final class ParticleCollide {
         }
         try {
             // Just Dire Things changes collisions for players alone, and a particle has no entity.
-            String own = Foreign.touchingAnyExcept(ee.vance.antimatter.sim.PhaseGate.MIXIN, Set.of("collideBoundingBox", "collectColliders", "getBlockCollisions"),
-                    "net.minecraft.world.entity.Entity", "net.minecraft.world.level.CollisionGetter", "net.minecraft.world.level.Level",
+            var methods = Set.of("collideBoundingBox", "collectColliders", "getBlockCollisions");
+            String own = Foreign.touchingAny(methods, "net.minecraft.world.entity.Entity", "net.minecraft.world.level.Level",
                     "net.minecraft.client.multiplayer.ClientLevel");
+            if (own == null) {
+                own = Foreign.first(ForeignPatches.hits("net.minecraft.world.level.CollisionGetter", methods),
+                        PhaseGate.MIXIN);
+            }
             if (own == null) {
                 own = Foreign.touchingAny(Set.of(), "net.minecraft.world.level.BlockCollisions", "net.minecraft.core.Cursor3D");
             }

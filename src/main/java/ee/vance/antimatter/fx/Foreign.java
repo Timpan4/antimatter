@@ -17,35 +17,21 @@ public final class Foreign {
 
     /** The first foreign mixin on {@code className} touching one of {@code methods}, or null when there is none. */
     public static String touching(String className, Set<String> methods) {
-        return touchingExcept(null, className, methods);
-    }
-
-    /** As above, without one mixin (its class name, or null) that is known to change nothing here. */
-    static String touchingExcept(String compatible, String className, Set<String> methods) {
-        return first(ForeignPatches.hits(className, methods), compatible);
+        return first(ForeignPatches.hits(className, methods), null);
     }
 
     static String first(List<ForeignPatches.Hit> all, String compatible) {
-        List<ForeignPatches.Hit> hits = all.stream().filter(h -> !h.mixin().equals(compatible)).toList();
-        if (hits.isEmpty()) {
-            return null;
+        for (var h : all) {
+            if (h.kind().equals("unreadable")) return h.mixin() + " (unreadable)";
+            if (!h.mixin().equals(compatible)) return h.kind().equals("mixin") ? h.mixin() : h.mixin() + "." + h.handler();
         }
-        ForeignPatches.Hit h = hits.get(0);
-        return switch (h.kind()) {
-            case "unreadable" -> h.mixin() + " (unreadable)";
-            case "mixin" -> h.mixin();
-            default -> h.mixin() + "." + h.handler();
-        };
+        return null;
     }
 
     /** First hit over several classes, as "class: mixin", or null. */
     public static String touchingAny(Set<String> methods, String... classNames) {
-        return touchingAnyExcept(null, methods, classNames);
-    }
-
-    static String touchingAnyExcept(String compatible, Set<String> methods, String... classNames) {
         for (String c : classNames) {
-            String hit = touchingExcept(compatible, c, methods);
+            String hit = touching(c, methods);
             if (hit != null) {
                 return c.substring(c.lastIndexOf('.') + 1) + " <- " + hit;
             }

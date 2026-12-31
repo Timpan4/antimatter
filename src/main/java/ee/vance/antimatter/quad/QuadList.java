@@ -43,6 +43,7 @@ public final class QuadList {
     private static volatile int state; // 0 unchecked, 1 ready, -1 off
     private static final Vector3f NORMAL = new Vector3f(), POINT = new Vector3f();
     private static Thread owner;
+    private static ItemHooks hooks;
 
     private QuadList() {
     }
@@ -56,10 +57,7 @@ public final class QuadList {
             normal = c.normal;
             point = c.point;
         }
-        if (vc.getClass() != BufferBuilder.class || !(list instanceof RandomAccess)) {
-            return false;
-        }
-        if (ItemHooks.concerned(list)) {
+        if (vc.getClass() != BufferBuilder.class || !(list instanceof RandomAccess) || hooks.drawingHud()) {
             return false;
         }
         return write((BufferBuilder) vc, stack.last(), list, item, light, overlay, colors, normal, point);
@@ -74,7 +72,10 @@ public final class QuadList {
             return false;
         }
         if (n == 0) return true;
-        for (int i = 0; i < n; i++) if (list.get(i).getVertices().length != 32) return false;
+        for (int i = 0; i < n; i++) {
+            BakedQuad quad = list.get(i);
+            if (hooks.owns(quad) || quad.getVertices().length != 32) return false;
+        }
         boolean tint = !item.isEmpty();
         long at = b.antimatter$mBuffer().reserve(n * 4 * STRIDE);
         int lastTint = -1, abgr = -1;
@@ -148,7 +149,10 @@ public final class QuadList {
         if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return false;
         try {
             String why = ByteOrder.nativeOrder() != ByteOrder.LITTLE_ENDIAN ? "big endian platform" : null;
-            if (why == null && ItemHooks.unknown(ForeignPatches.hits("net/minecraft/client/renderer/entity/ItemRenderer", Set.of("renderQuadList"))) != null) why = "another mod changes how items are drawn";
+            if (why == null) {
+                hooks = ItemHooks.detect(ForeignPatches.hits("net/minecraft/client/renderer/entity/ItemRenderer", Set.of("renderQuadList")));
+                if (hooks == null) why = "another mod changes how items are drawn";
+            }
             if (why == null) why = ForeignPatches.on("net/minecraft/client/renderer/block/model/BakedQuad");
             if (why == null) why = selfTest();
             if (why != null) {

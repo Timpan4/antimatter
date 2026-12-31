@@ -27,7 +27,6 @@ import net.minecraft.world.level.biome.Biome;
  * biomes, and it is painted like the land of a world of one's own.
  */
 public final class LandServer {
-    public static final String CHANNEL = "antimatter:land";
     private static final int VERSION = 2, HELLO = 1, NAMES = 2, PIECES = 3, NEAR = 4, WANT = 2, STOP = 3, COLUMNS = 1, GRID = 2, SAME = 4;
     private static final int N = LandKey.SIZE, MOST_WANTED = 1024, LARGEST = 1 << 18;
     private static final long SILENCE = 20_000_000_000L, AGAIN = 4_000_000_000L;
@@ -39,8 +38,7 @@ public final class LandServer {
     private record Arrived(int dimension, long key, int stamp, boolean same, byte[] columns, byte[] grid) {
     }
 
-    // ---- one connection. The network's thread writes, the game's thread and the land's workers read.
-    private static volatile boolean offered;
+    // ---- one connection. The game thread publishes the session to the land workers.
     private static volatile LandServer session;
     private static Object connection;
     private static boolean said;
@@ -63,12 +61,7 @@ public final class LandServer {
         this.dimensions = dimensions;
     }
 
-    /** A server has named channels it listens to. */
-    public static void offered(byte[] channels) {
-        if (new String(channels, StandardCharsets.UTF_8).contains(CHANNEL)) offered = true;
-    }
-
-    /** The network's thread. Whatever a server sends, this never throws. */
+    /** Handled on the game thread, in order with session changes. */
     public static void received(byte[] payload) {
         heard = System.nanoTime();
         try {
@@ -84,14 +77,13 @@ public final class LandServer {
             connection = now;
             said = false;
             session = null;
-            if (now == null) offered = false;
         }
-        if (now == null || !offered) return;
+        if (!LandNet.connected(now)) return;
         if (wanted && !said) hello();
         if (!wanted && said) {
             said = false;
             session = null;
-            LandWorld.send(new byte[]{STOP});
+            LandNet.send(new byte[]{STOP});
         }
     }
 
@@ -102,7 +94,7 @@ public final class LandServer {
 
     private static void greet() {
         asked = System.nanoTime();
-        LandWorld.send(new byte[]{HELLO, VERSION});
+        LandNet.send(new byte[]{HELLO, VERSION});
     }
 
     /** The server has land and was asked for it, but has not answered yet. */
@@ -245,7 +237,7 @@ public final class LandServer {
                 // Without the columns on disk the stamp is worth nothing.
                 b.putInt(stamp != null && store.any(key) ? stamp : 0);
             }
-            LandWorld.send(Arrays.copyOf(b.array(), b.position()));
+            LandNet.send(Arrays.copyOf(b.array(), b.position()));
         }
 
         /** Takes in one piece. False when there is none, or its blocks have no colours yet. */

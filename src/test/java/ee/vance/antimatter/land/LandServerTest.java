@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** What comes from Antimatter Server, without a game: the packets are those of the plugin. */
 class LandServerTest {
-    private static byte[] hello(long world, String... dimensions) {
+    static byte[] hello(long world, String... dimensions) {
         ByteBuffer b = ByteBuffer.allocate(512).put((byte) 1).put((byte) 2).putLong(world);
         LandServer.putVarint(b, 4096);
         LandServer.putVarint(b, dimensions.length);

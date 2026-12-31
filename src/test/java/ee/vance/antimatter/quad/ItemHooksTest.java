@@ -4,7 +4,6 @@ import ee.vance.antimatter.core.ForeignPatches;
 import me.decce.gnetum.Gnetum;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Direction;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,36 +22,27 @@ class ItemHooksTest {
         return new BakedQuad(new int[32], tint, Direction.UP, null, true);
     }
 
-    @AfterEach
-    void reset() {
-        ItemHooks.unknown(List.of());
-        Gnetum.rendering = false;
+    @Test
+    void unknownHandlersStillDisableTheShortcut() throws ReflectiveOperationException {
+        assertNull(ItemHooks.detect(List.of(FUSION, hit(FUSION.mixin(), "other"))));
+        assertNull(ItemHooks.detect(List.of(hit("a.B", "renderQuadList"))));
     }
 
     @Test
-    void anotherHandlerOfAKnownModIsStillUnknown() {
-        assertNull(ItemHooks.unknown(List.of()));
-        assertNull(ItemHooks.unknown(List.of(FUSION, GNETUM)));
-        assertNotNull(ItemHooks.unknown(List.of(FUSION, hit("com.supermartijn642.fusion.mixin.ItemRendererMixin", "other"))));
-        assertNotNull(ItemHooks.unknown(List.of(hit("a.B", "renderQuadList"))));
-    }
-
-    @Test
-    void fusionsOwnTintGoesTheUsualWay() {
-        List<BakedQuad> plain = List.of(quad(-1), quad(0)), own = List.of(quad(-1), quad(39216));
-        assertFalse(ItemHooks.concerned(own), "without Fusion the number means nothing");
-        ItemHooks.unknown(List.of(FUSION));
-        assertFalse(ItemHooks.concerned(plain));
-        assertTrue(ItemHooks.concerned(own));
-    }
-
-    @Test
-    void gnetumOnlyWhileItDraws() {
-        ItemHooks.unknown(List.of(GNETUM));
-        assertFalse(ItemHooks.concerned(List.of(quad(0))));
+    void onlyFusionTintsAndGnetumsHudNeedVanilla() throws ReflectiveOperationException {
+        var plain = ItemHooks.detect(List.of());
+        var hooks = ItemHooks.detect(List.of(FUSION, GNETUM));
+        assertFalse(plain.owns(quad(39216)));
+        assertFalse(hooks.owns(quad(-1)));
+        assertFalse(hooks.owns(quad(0)));
+        assertTrue(hooks.owns(quad(39216)));
+        assertFalse(hooks.drawingHud());
         Gnetum.rendering = true;
-        assertTrue(ItemHooks.concerned(List.of(quad(0))));
-        ItemHooks.unknown(List.of(FUSION));
-        assertFalse(ItemHooks.concerned(List.of(quad(0))));
+        try {
+            assertTrue(hooks.drawingHud());
+            assertFalse(plain.drawingHud());
+        } finally {
+            Gnetum.rendering = false;
+        }
     }
 }

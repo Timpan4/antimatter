@@ -435,6 +435,26 @@ class LandTest {
 
     // ---- the pace
 
+    @Test
+    void fixedDetailAndDistanceStopTheDoubleDrawUntilEitherIsAutomatic() {
+        LandPace pace = new LandPace(3, 2, 4096, 8192, 4);
+        long now = 0;
+        for (int i = 0; i < 1000 && !pace.twice(); i++) pace.frame(now += 10_000_000, 10_000_000, 0, false);
+        assertTrue(pace.twice());
+        for (int range : new int[]{4096, 0}) {
+            pace.wish(4096, 3, 0);
+            assertFalse(pace.twice());
+            for (int i = 0; i < 2000; i++) {
+                pace.frame(now += 10_000_000, 10_000_000, 0, false);
+                assertFalse(pace.twice());
+            }
+            pace.wish(range, range == 0 ? 3 : 0, 0);
+            assertFalse(pace.twice());
+            for (int i = 0; i < 1000 && !pace.twice(); i++) pace.frame(now += 10_000_000, 10_000_000, 0, false);
+            assertTrue(pace.twice());
+        }
+    }
+
     /** Plays so many frames of a graphics card for which the land costs something. */
     private static int play(LandPace p, int frames, long base, java.util.function.DoubleUnaryOperator costs, long limit) {
         long now = 1;

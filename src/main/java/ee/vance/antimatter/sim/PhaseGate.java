@@ -19,16 +19,11 @@ public final class PhaseGate {
     private PhaseGate() {
     }
 
-    /** The patch that may stay on this class, or null. Null too when the attribute cannot be read: then nobody can be told apart. */
-    static String compatible(String className) {
-        return className.equals(TARGET) && find() ? MIXIN : null;
-    }
-
+    /** Without the attribute we cannot distinguish phasing players, so leave all collisions to vanilla. */
     @SuppressWarnings("unchecked")
-    private static boolean find() {
-        if (phase != null) {
-            return true;
-        }
+    static String compatible(String className) {
+        if (!TARGET.equals(className)) return null;
+        if (phase != null) return MIXIN;
         try {
             phase = (Holder<Attribute>) Class.forName("com.direwolf20.justdirethings.setup.Registration").getField("PHASE").get(null);
         } catch (ClassNotFoundException absent) {
@@ -36,7 +31,7 @@ public final class PhaseGate {
         } catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
             Log.warn("sim.collide: the phase attribute of Just Dire Things cannot be read (" + e + ")");
         }
-        return phase != null;
+        return phase != null ? MIXIN : null;
     }
 
     /** This player may pass through walls now. */

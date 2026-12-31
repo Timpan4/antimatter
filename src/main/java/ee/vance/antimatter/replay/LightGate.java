@@ -9,68 +9,45 @@ import java.lang.invoke.MethodType;
 import java.util.List;
 import java.util.Set;
 
-/**
- * {@link HookCheck} gives up the light shortcut when any mod is in {@code LevelRenderer.getLightColor}. Two of them are known:
- * Supplementaries looks at the block state alone, which Replay compares anyway, and Ars Nouveau does nothing while its dynamic
- * lights are off, which is asked every frame. With only these two there the shortcut comes back.
- */
+/** Supplementaries reads block state, already compared by Replay. Ars Nouveau also needs a live light check. */
 final class LightGate {
     private static final String ARS = "com.hollingsworth.arsnouveau.common.mixin.light.LevelRendererMixin";
     private static final String SUPPLEMENTARIES = "net.mehvahdjukaar.supplementaries.mixins.neoforge.LevelRendererMixin";
-    /** 0 not asked yet, 1 only the known ones, -1 not for this session. */
-    static int state;
-    static boolean ars;
+    private boolean checked;
+    private MethodHandle dynamic;
 
-    private LightGate() {
-    }
-
-    /** Found by name: neither mod has to be there. */
-    private static final class Dynamic {
-        static final MethodHandle ON = find();
-
-        private static MethodHandle find() {
-            try {
-                return MethodHandles.publicLookup().findStatic(Class.forName("com.hollingsworth.arsnouveau.common.light.LightManager"),
-                        "shouldUpdateDynamicLight", MethodType.methodType(boolean.class));
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
+    void detect(List<ForeignPatches.Hit> hits) throws ReflectiveOperationException {
+        checked = true;
+        if (hits.isEmpty()) return;
+        boolean ars = false;
+        for (var hit : hits) {
+            if (hit.kind().equals("unreadable")) return;
+            if (hit.mixin().equals(ARS)) ars = true;
+            else if (!hit.mixin().equals(SUPPLEMENTARIES)) return;
+        }
+        if (ars) {
+            dynamic = MethodHandles.publicLookup().findStatic(Class.forName("com.hollingsworth.arsnouveau.common.light.LightManager"),
+                    "shouldUpdateDynamicLight", MethodType.methodType(boolean.class));
+        } else {
+            HookCheck.lightShortcut = true;
         }
     }
 
-    static boolean known(List<ForeignPatches.Hit> hits) {
-        return !hits.isEmpty() && hits.stream().allMatch(h -> h.mixin().equals(ARS) || h.mixin().equals(SUPPLEMENTARIES));
-    }
-
-    /** Before anything is replayed in a frame. True when the shortcut has changed, and nothing kept so far may be trusted. */
-    static boolean changed() {
-        if (state < 0) {
-            return false;
-        }
-        boolean open = false;
+    /** Invalidate the cache on either transition, including a failed light query. */
+    boolean changed() {
+        boolean before = HookCheck.lightShortcut;
         try {
-            if (state == 0) {
-                state = -1;
-                if (HookCheck.lightShortcut) {
-                    return false;
-                }
-                List<ForeignPatches.Hit> hits = ForeignPatches.hits("net.minecraft.client.renderer.LevelRenderer", Set.of("getLightColor"));
-                if (!known(hits)) {
-                    return false;
-                }
-                ars = hits.stream().anyMatch(h -> h.mixin().equals(ARS));
-                state = 1;
-                Log.info("Replay: the changes to LevelRenderer.getLightColor are known, block entity light is only looked up while dynamic lights are on");
+            if (!checked) {
+                if (before) checked = true;
+                else detect(ForeignPatches.hits("net.minecraft.client.renderer.LevelRenderer", Set.of("getLightColor")));
             }
-            open = !ars || !(boolean) Dynamic.ON.invokeExact();
+            if (dynamic != null) HookCheck.lightShortcut = !(boolean) dynamic.invokeExact();
         } catch (Throwable t) {
-            state = -1;
-            Log.warn("Replay: dynamic lights cannot be asked, block entity light is looked up every frame (" + t + ")");
+            checked = true;
+            dynamic = null;
+            HookCheck.lightShortcut = false;
+            Log.warn("Replay: checking block entity light every frame (" + t + ")");
         }
-        if (open == HookCheck.lightShortcut) {
-            return false;
-        }
-        HookCheck.lightShortcut = open;
-        return true;
+        return before != HookCheck.lightShortcut;
     }
 }

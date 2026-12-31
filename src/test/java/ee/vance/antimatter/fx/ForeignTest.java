@@ -14,6 +14,8 @@ class ForeignTest {
 
     @Test
     void oneCompatiblePatchDoesNotHideAnother() {
+        var unreadable = new ForeignPatches.Hit("a.Known", "", "", "unreadable", "", "", true);
+        assertEquals("a.Known (unreadable)", Foreign.first(List.of(unreadable), "a.Known"));
         assertNull(Foreign.first(List.of(hit("a.Known")), "a.Known"));
         assertEquals("a.Known.h", Foreign.first(List.of(hit("a.Known")), null));
         assertEquals("b.Other.h", Foreign.first(List.of(hit("a.Known"), hit("b.Other")), "a.Known"));

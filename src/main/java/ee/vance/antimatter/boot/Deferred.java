@@ -523,7 +523,7 @@ public final class Deferred {
 
     /** Any thread: every task on its way into the game thread's queue. Those of the network can be kept back until there is a player. */
     public static Runnable queued(Runnable task) {
-        return ofNetwork(Thread.currentThread().getName()) && Minecraft.getInstance().player == null ? PACKETS.mark(task) : task;
+        return (pending || PACKETS.holding()) && ofNetwork(Thread.currentThread().getName()) ? PACKETS.mark(task) : task;
     }
 
     /** Minecraft names the threads of all its connections like this, also those within the game. */

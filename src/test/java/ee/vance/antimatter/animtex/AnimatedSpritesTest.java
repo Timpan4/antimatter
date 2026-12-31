@@ -156,4 +156,58 @@ class AnimatedSpritesTest {
         assertNull(s.interpolation);
         assertNull(s.ticker);
     }
+
+    @Test
+    void indexingNeitherPinsNorAddsSpritesToTheMesh() {
+        SpriteState indexed = sprite(), used = sprite();
+        AnimTex.indexing(true);
+        try {
+            indexed.touch();
+            assertTrue(AnimTex.beginCompile());
+            indexed.touch();
+        } finally {
+            AnimTex.indexing(false);
+        }
+        used.touch();
+        AnimTex.endCompile(true);
+        assertArrayEquals(new SpriteState[]{used}, AnimTex.COLLECTOR.get().take());
+        assertFalse(indexed.sticky);
+        indexed.touch();
+        assertTrue(indexed.sticky);
+    }
+
+    @Test
+    void anUnknownReaderWithinAModelBakeStillPins() {
+        SpriteState s = sprite();
+        AnimTex.model(true);
+        try {
+            s.touch();
+        } finally {
+            AnimTex.model(false);
+        }
+        assertTrue(s.sticky, "this test is no known quad builder");
+    }
+
+    @Test
+    void theKnownQuadBuilders() {
+        assertTrue(AnimTex.buildsQuads("net.neoforged.neoforge.client.model.obj.ObjModel", "makeQuad"));
+        assertTrue(AnimTex.buildsQuads("appeng.parts.automation.PlaneBakedModel", "<init>"));
+        assertFalse(AnimTex.buildsQuads("net.neoforged.neoforge.client.model.obj.ObjModel", "bake"));
+        assertFalse(AnimTex.buildsQuads("a.B", "bake"));
+    }
+
+    @Test
+    void onlyOneMoreTickMayReuseAnUnchangedTerrainPass() {
+        var visible = new VisibleSprites();
+        assertEquals(10, visible.ageTick(10, 1, true, 7));
+        assertEquals(10, visible.ageTick(11, 2, true, 7));
+        assertEquals(12, visible.ageTick(12, 3, true, 7));
+        visible.ageTick(13, 1, true, 7);
+        assertEquals(14, visible.ageTick(14, 2, true, 8));
+        visible.ageTick(15, 1, true, 8);
+        assertEquals(16, visible.ageTick(16, 2, false, 8));
+        visible.ageTick(17, 1, true, 8);
+        visible.clear();
+        assertEquals(18, visible.ageTick(18, 2, true, 8));
+    }
 }

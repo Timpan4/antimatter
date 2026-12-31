@@ -18,53 +18,31 @@ class PacketHoldTest {
         game.add(hold.mark(() -> ran.add(name)));
     }
 
-    private void task(String name) {
-        game.add(() -> ran.add(name));
-    }
-
     private void runAll() {
-        for (Runnable r; (r = game.poll()) != null; ) {
-            r.run();
-        }
+        while (!game.isEmpty()) game.remove().run();
     }
 
     @Test
-    void withoutAWaitNothingChanges() {
-        packet("a");
-        task("b");
-        packet("c");
+    void nestedWaitsRunBootTasksAndReplayPacketsInOrderAfterLogin() {
+        packet("before");
         runAll();
-        assertEquals(List.of("a", "b", "c"), ran);
-    }
-
-    @Test
-    void tasksRunDuringTheWaitAndPacketsAfterItInOrder() {
         packet("p1");
-        task("load");
+        game.add(() -> ran.add("load"));
         packet("p2");
         hold.hold();
-        runAll();
-        assertEquals(List.of("load"), ran);
-        packet("p3"); // came in while waiting, still in the queue
-        hold.release();
-        assertEquals(List.of("load"), ran, "the login itself is not over yet");
-        packet("p4");
-        runAll();
-        assertEquals(List.of("load", "p1", "p2", "p3", "p4"), ran);
-    }
-
-    @Test
-    void aWaitWithinAWaitDoesNotEndTheOuterOne() {
-        hold.hold();
-        packet("p");
         hold.hold();
         runAll();
+        assertEquals(List.of("before", "load"), ran);
         hold.release();
+        packet("p3");
         runAll();
-        assertEquals(List.of(), ran);
+        assertEquals(List.of("before", "load"), ran);
+        packet("p4"); // Already queued ahead of the drain.
         hold.release();
+        assertEquals(List.of("before", "load"), ran);
+        game.add(() -> ran.add("after"));
         runAll();
-        assertEquals(List.of("p"), ran);
+        assertEquals(List.of("before", "load", "p1", "p2", "p3", "p4", "after"), ran);
     }
 
     @Test

@@ -17,36 +17,29 @@ class LightGateTest {
     }
 
     @Test
-    void onlyTheTwoKnownPatchesAreAccepted() {
-        assertTrue(LightGate.known(List.of(hit(ARS))));
-        assertTrue(LightGate.known(List.of(hit(ARS), hit(SUPPLEMENTARIES))));
-        assertFalse(LightGate.known(List.of(hit(ARS), hit("dev.lambdaurora.lambdynlights.mixin.LevelRendererMixin"))));
-        assertFalse(LightGate.known(List.of()), "something changed the method and nobody knows what");
-    }
-
-    @Test
-    void theShortcutFollowsArsNouveausDynamicLights() {
+    void onlyKnownPatchesCanRestoreTheShortcut() throws ReflectiveOperationException {
         boolean before = HookCheck.lightShortcut;
-        int state = LightGate.state;
         try {
             HookCheck.lightShortcut = false;
-            LightGate.state = 1;
-            LightGate.ars = true;
-            LightManager.on = false;
-            assertTrue(LightGate.changed());
-            assertTrue(HookCheck.lightShortcut);
-            assertFalse(LightGate.changed(), "nothing is thrown away while nothing changes");
-            LightManager.on = true;
-            assertTrue(LightGate.changed());
+            new LightGate().detect(List.of());
             assertFalse(HookCheck.lightShortcut);
-            assertFalse(LightGate.changed());
-            LightGate.ars = false;
-            assertTrue(LightGate.changed(), "Supplementaries alone needs no asking");
+            new LightGate().detect(List.of(hit(ARS), hit("other.LightMixin")));
+            assertFalse(HookCheck.lightShortcut);
+            new LightGate().detect(List.of(hit(SUPPLEMENTARIES)));
             assertTrue(HookCheck.lightShortcut);
+
+            HookCheck.lightShortcut = false;
+            var gate = new LightGate();
+            gate.detect(List.of(hit(ARS), hit(SUPPLEMENTARIES)));
+            assertTrue(gate.changed());
+            assertTrue(HookCheck.lightShortcut);
+            assertFalse(gate.changed());
+            LightManager.on = true;
+            assertTrue(gate.changed());
+            assertFalse(HookCheck.lightShortcut);
+            assertFalse(gate.changed());
         } finally {
             HookCheck.lightShortcut = before;
-            LightGate.state = state;
-            LightGate.ars = false;
             LightManager.on = false;
         }
     }

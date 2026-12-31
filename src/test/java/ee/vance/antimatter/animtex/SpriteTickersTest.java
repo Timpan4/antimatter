@@ -1,5 +1,10 @@
 package ee.vance.antimatter.animtex;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.resources.metadata.animation.FrameSize;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceMetadata;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.ClassNode;
@@ -27,27 +32,33 @@ class SpriteTickersTest {
                 }
                 owed++;
                 if (r.nextInt(30) == 0) {
-                    long at = SpriteTickers.advance(keptFrame, keptSub, times, owed);
-                    keptFrame = SpriteTickers.frame(at);
-                    keptSub = SpriteTickers.sub(at);
+                    var at = SpriteTickers.advance(keptFrame, keptSub, times, owed);
+                    keptFrame = at.frame();
+                    keptSub = at.sub();
                     owed = 0;
                     assertEquals(frame, keptFrame);
                     assertEquals(sub, keptSub);
                 }
             }
         }
-        long at = SpriteTickers.advance(1, 2, new int[]{3, 4}, 7_000_000_003L);
-        assertEquals(0, SpriteTickers.frame(at));
-        assertEquals(1, SpriteTickers.sub(at));
-        at = SpriteTickers.advance(1, 2, new int[]{3, 4}, 0);
-        assertEquals(1, SpriteTickers.frame(at));
-        assertEquals(2, SpriteTickers.sub(at));
+        assertEquals(new SpriteTickers.Position(0, 1), SpriteTickers.advance(1, 2, new int[]{3, 4}, 7_000_000_003L));
+        assertEquals(new SpriteTickers.Position(1, 2), SpriteTickers.advance(1, 2, new int[]{3, 4}, 0));
     }
 
-    /** The rule simulated above is still vanilla's, and every private field that is looked up is there. */
     @Test
-    void vanillaHasTheFieldsTheTickersAreMovedBy() {
-        assertDoesNotThrow(() -> Class.forName(SpriteTickers.class.getName() + "$Vanilla"));
+    void aReadBeforeTheTickersTurnAdvancesItOnlyOnce() throws Exception {
+        try (var contents = new SpriteContents(ResourceLocation.parse("test:animation"), new FrameSize(1, 1),
+                new NativeImage(1, 2, false), ResourceMetadata.EMPTY);
+             var ticker = contents.createTicker()) {
+            var state = new SpriteState(contents, 0);
+            var entry = new SpriteTickers().new Entry(state, ticker, 5, 6, 0);
+            assertTrue(entry.skip(1, true));
+            assertTrue(state.dirty);
+            assertTrue(entry.catchUp(3));
+            assertEquals(1, state.frameY);
+            assertTrue(entry.skip(3, false));
+            assertFalse(entry.skip(4, false));
+        }
     }
 
     @Test

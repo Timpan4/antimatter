@@ -35,9 +35,8 @@ public final class LandFiles {
     private static final class Region {
         final byte[][] pieces = new byte[SIDE * SIDE][];
         final long[] marked = new long[SIDE * SIDE / 64];
-        boolean changed;
-        /** Its newest pieces are on their way to the disk: until they are there, nobody may read the file. */
-        boolean storing;
+        // A snapshot remains dirty until it reaches disk. A concurrent write advances the revision again.
+        long revision, saved;
     }
 
     /** Null: nothing is kept (a replay has no world of its own). */
@@ -90,11 +89,10 @@ public final class LandFiles {
             Region r = region(key);
             r.pieces[index(key)] = packed;
             r.marked[index(key) >> 6] |= 1L << index(key);
-            r.changed = true;
+            r.revision++;
             if (open.size() <= OPEN || folder == null || broken) return;
         }
-        // Nearly all open files have changed since the last save: the ones used longest ago are written now, to make room.
-        // Whoever is writing already makes room too.
+        // Spill the oldest dirty regions unless another writer is already making room.
         if (!writer.tryLock()) return;
         try {
             store(false);
@@ -115,7 +113,7 @@ public final class LandFiles {
 
     /** @param all or only as many as are open beyond the limit, the least recently used first */
     private void store(boolean all) {
-        record Copy(long name, Region region, byte[][] pieces, long[] marked) {
+        record Copy(long name, Region region, long revision, byte[][] pieces, long[] marked) {
         }
         List<Copy> todo = new ArrayList<>();
         synchronized (this) {
@@ -123,22 +121,14 @@ public final class LandFiles {
             for (Map.Entry<Long, Region> e : open.entrySet()) {
                 if (todo.size() >= most) break;
                 Region r = e.getValue();
-                if (!r.changed) continue;
-                r.changed = false;
-                r.storing = true;
-                todo.add(new Copy(e.getKey(), r, r.pieces.clone(), r.marked.clone()));
-            }
-        }
-        for (Copy c : todo) {
-            try {
-                store(c.name, c.pieces, c.marked);
-            } finally {
-                synchronized (this) {
-                    c.region.storing = false;
+                if (r.saved != r.revision) {
+                    todo.add(new Copy(e.getKey(), r, r.revision, r.pieces.clone(), r.marked.clone()));
                 }
             }
         }
+        for (Copy c : todo) store(c.name, c.pieces, c.marked);
         synchronized (this) {
+            for (Copy c : todo) c.region.saved = c.revision;
             shrink(null);
         }
     }
@@ -147,7 +137,7 @@ public final class LandFiles {
     private void shrink(Region used) {
         for (Iterator<Region> it = open.values().iterator(); open.size() > OPEN && it.hasNext(); ) {
             Region r = it.next();
-            if (r != used && !r.changed && !r.storing) it.remove();
+            if (r != used && r.saved == r.revision) it.remove();
         }
     }
 

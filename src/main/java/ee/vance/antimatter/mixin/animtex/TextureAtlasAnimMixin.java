@@ -45,13 +45,12 @@ public abstract class TextureAtlasAnimMixin {
     private void antimatter$uploaded(SpriteLoader.Preparations preparations, CallbackInfo ci) {
         List<TextureAtlasSprite> list = antimatter$animated;
         antimatter$animated = null;
-        AnimTex.atlasUploaded((TextureAtlas) (Object) this, list == null ? List.of() : list);
+        AnimTex.atlasUploaded((TextureAtlas) (Object) this, list == null ? List.of() : list, animatedTextures);
     }
 
     @Inject(method = "cycleAnimationFrames", at = @At("HEAD"))
     private void antimatter$cycleBegin(CallbackInfo ci) {
         AnimTex.cycle((TextureAtlas) (Object) this, true);
-        AnimTex.tickers((TextureAtlas) (Object) this, animatedTextures);
     }
 
     // require = 0: optional by design. Without it every ticker runs, and only the uploads are held back.

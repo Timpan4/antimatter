@@ -145,6 +145,7 @@ public final class Replay {
     public static long anchorEnterNs;
     public static long anchorExitNs;
     private static int errorsLogged;
+    private static final LightGate LIGHT = new LightGate();
 
     private Replay() {
     }
@@ -166,7 +167,7 @@ public final class Replay {
                 want = false;
             }
             Minecraft mc = Minecraft.getInstance();
-            if (LightGate.changed() || want != wasActive || mc.level != level) {
+            if (LIGHT.changed() || want != wasActive || mc.level != level) {
                 clearAll();
                 level = mc.level;
             }
